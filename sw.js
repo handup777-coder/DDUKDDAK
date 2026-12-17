@@ -9,7 +9,9 @@
 //      기본 내용은 비우고 안내 예시는 placeholder로, 안내 띠는 폭 맞춤
 // v25: 긴 문구 버튼이 단어 중간에서 끊기지 않게 (word-break:keep-all)
 // v26: 2단계 순서를 내용 입력 → 빠른 문구 4개 → 날짜 넣기 → 밑줄 그을 말로 바꿈
-const CACHE_NAME = 'ddakddak-notice-v26';
+// v27: 폰에서 자판이 올라올 때 미리보기 띠가 화면 위로 잘려 나가던 문제 수정
+//      (보이는 화면 기준으로 붙박이 · 한 줄 배치를 그리드 대신 보통 흐름으로)
+const CACHE_NAME = 'ddakddak-notice-v27';
 const ASSETS = [
   './',
   './index.html',

@@ -248,9 +248,15 @@ button{font-family:inherit}
 .tool-btn.reset{border-color:#e2c9c6;background:#fff6f5;color:#8a2b26}
 
 @media (max-width:980px){
-  .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"preview" "controls";padding:12px;gap:14px}
-  /* 미리보기를 화면 위에 붙박이로 — 내용을 고치는 동안에도 바로 위에서 바뀐다 */
-  .preview-pane{position:sticky;top:0;z-index:60;margin:0 -12px;padding:8px 12px 9px;background:var(--bg);box-shadow:0 6px 14px rgba(60,40,20,.14)}
+  /* 한 줄로 쌓는다. 그리드 대신 보통 흐름으로 두는 이유: 그리드 한 칸(행) 안에서는
+     sticky가 그 칸 높이까지만 움직여서 미리보기 띠가 화면 위에 붙지 못한다. */
+  .layout{display:block;padding:12px}
+  .controls{margin-top:14px}
+  /* 미리보기를 '지금 보이는 화면' 맨 위에 붙박이로 — 내용을 고치는 동안에도 바로 위에서 바뀐다.
+     자판이 올라오면 안드로이드 크롬이 보이는 화면을 아래로 밀어 올려(visualViewport.offsetTop > 0)
+     top:0 인 띠가 화면 위로 잘려 나간다. 그래서 top을 offsetTop 만큼 내려 주는 값을
+     JS(fitPin)가 --pin-top 에 넣는다. 자판이 닫히면 0이 되어 띠는 곧바로 제자리로 돌아온다. */
+  .preview-pane{position:sticky;top:var(--pin-top, 0px);z-index:60;margin:0 -12px;padding:8px 12px 9px;background:var(--bg);box-shadow:0 6px 14px rgba(60,40,20,.14)}
   .preview-box{padding:6px;border-radius:14px}
   .preview-label{font-size:14px;padding:0 4px 4px}
   .preview-label span{font-size:12px}
@@ -270,7 +276,10 @@ button{font-family:inherit}
   .topbar p{font-size:15px;margin-top:0}
   .card{padding:16px 14px 18px;border-radius:18px}
   .card h2{font-size:23px}
-  .card, .preset-editor, #titlePresets, #phraseChips{scroll-margin-top:36vh}
+  /* 붙박이 미리보기 띠(높이 --pin-h)에 가리지 않는 자리로 스크롤한다 */
+  html{scroll-padding-top:calc(var(--pin-h, 0px) + 10px)}
+  .card, .preset-editor, #titlePresets, #phraseChips{scroll-margin-top:calc(var(--pin-h, 0px) + 12px)}
+  #titleInput, #bodyInput, #peTitle, #pheText, #voiceEditTitle, #voiceEditBody, #calPanel{scroll-margin-top:calc(var(--pin-h, 0px) + 12px)}
   .shape-card{padding:0}
   .shape-toggle{min-height:62px;padding:10px 14px;font-size:19px}
   .shape-panel{padding:2px 14px 16px}
@@ -1613,6 +1622,75 @@ function fitPreview(){
   scaler.style.height = Math.round(L.H * scale) + 'px';
   page.style.transformOrigin = 'top left';
   page.style.transform = 'scale(' + scale + ')';
+  pinDirty = true;
+  fitPin(false);
+}
+
+/* ===== 휴대폰: 미리보기 띠를 '지금 보이는 화면' 맨 위에 딱 붙인다 =====
+   안드로이드 크롬은 글자를 치려고 자판이 올라오면 보이는 화면(visualViewport)을 아래로 밀어 올린다
+   (visualViewport.offsetTop > 0). 그러면 position:sticky; top:0 인 미리보기 띠가 화면 위로 밀려
+   반쯤 잘려 보인다. 그래서 띠의 top 을 offsetTop 만큼 내려, 늘 보이는 화면의 맨 위에 붙게 한다.
+   자판이 닫히면 offsetTop 이 0 이 되어 띠는 곧바로 제자리로 돌아간다.
+   띠 높이는 --pin-h 에 넣어 두고, 초점을 받은 칸이 띠에 가리지 않게 스크롤 여백으로 쓴다. */
+var pinTop = -1, pinH = 0, pinDirty = true;   /* -1: 아직 한 번도 안 맞춤 */
+
+function pinOffsetTop(){
+  var vv = window.visualViewport;
+  var t = (vv && vv.offsetTop) ? vv.offsetTop : 0;
+  return t > 0 ? Math.round(t) : 0;
+}
+
+function syncPinHeight(){
+  var root = document.documentElement;
+  if (!root) return;
+  var h = 0;
+  if (window.innerWidth <= 980){
+    var pane = document.querySelector('.preview-pane');
+    if (pane) h = Math.round(pane.getBoundingClientRect().height);
+  }
+  if (h !== pinH){
+    pinH = h;
+    root.style.setProperty('--pin-h', h + 'px');
+  }
+}
+
+function fitPin(measure){
+  var root = document.documentElement;
+  if (!root) return;
+  var top = window.innerWidth <= 980 ? pinOffsetTop() : 0;
+  if (top !== pinTop){
+    pinTop = top;
+    root.style.setProperty('--pin-top', top + 'px');
+  }
+  if (window.innerWidth > 980){ pinDirty = false; syncPinHeight(); return; }
+  if (measure || pinDirty){ pinDirty = false; syncPinHeight(); }
+}
+
+/* 초점을 받은 칸이 붙박이 미리보기 띠에 가리지 않게 — 자판이 올라온 뒤 한 번 더 자리를잡는다 */
+var ensureAt = 0, ensureTimer = 0;
+function ensureTypingVisible(){
+  if (window.innerWidth > 980) return;
+  var el = document.activeElement;
+  if (!el) return;
+  var tag = (el.tagName || '').toLowerCase();
+  if ((tag !== 'input' && tag !== 'textarea') || el.hidden || el.type === 'file') return;
+  var pane = document.querySelector('.preview-pane');
+  if (!pane) return;
+  var now = Date.now();
+  if (now - ensureAt < 350) return;   /* 같은 순간에 여러 번 불려도 한 번만 */
+  var barBottom = pane.getBoundingClientRect().bottom;
+  var r = el.getBoundingClientRect();
+  var need = barBottom + 10 - r.top;  /* 띠에 가려진 만큼(양수면 칸을 아래로 내려야 한다) */
+  if (need <= 0) return;
+  ensureAt = now;
+  var y = (window.pageYOffset || document.documentElement.scrollTop || 0) - need;
+  if (y < 0) y = 0;
+  try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (err){ window.scrollTo(0, y); }
+}
+
+function queueEnsureTypingVisible(delay){
+  clearTimeout(ensureTimer);
+  ensureTimer = setTimeout(ensureTypingVisible, delay || 180);
 }
 
 /* ===== 미리보기 접기/펼치기 (휴대폰에서만 버튼이 보인다) ===== */
@@ -1640,6 +1718,8 @@ function syncPreviewCollapse(){
   }
   setPreviewPaper();
   if (!collapsed) fitPreview();
+  pinDirty = true;
+  fitPin(true);
 }
 
 function togglePreviewCollapse(){
@@ -3786,11 +3866,27 @@ function init(){
   bodyInput.value = bodyText;
   syncTitlePresets();  renderSavedList();  renderRecent();
   render();
-  window.addEventListener('resize', function(){ syncPreviewCollapse(); fitPreview(); });
+  window.addEventListener('resize', function(){ syncPreviewCollapse(); fitPreview(); fitPin(true); });
   if (window.visualViewport){
-    window.visualViewport.addEventListener('resize', fitPreview);
+    /* 자판이 올라오고 내려갈 때: 보이는 화면의 크기(resize)와 밀린 정도(scroll)를 함께 따라간다 */
+    window.visualViewport.addEventListener('resize', function(){
+      fitPreview();
+      fitPin(true);
+      queueEnsureTypingVisible(220);
+    });
+    window.visualViewport.addEventListener('scroll', function(){ fitPin(false); });
   }
-  window.addEventListener('orientationchange', function(){ setTimeout(fitPreview, 200); });
+  /* 칸을 누르면 자판이 올라온 뒤(애니메이션이 끝날쯤) 띠 아래로 자리를 잡아 준다 */
+  document.addEventListener('focusin', function(e){
+    var el = e && e.target;
+    if (!el) return;
+    var tag = (el.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return;
+    queueEnsureTypingVisible(380);
+    setTimeout(ensureTypingVisible, 760);
+  });
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ fitPreview(); fitPin(true); }, 200); });
+  fitPin(true);
   if (window.ResizeObserver){
     try { new ResizeObserver(function(){ fitPreview(); }).observe($('previewStage')); } catch (e){}
   }
