@@ -7,7 +7,8 @@
 // v23: 제목 예시 고치기를 '버튼 제목'만 바꾸도록 단순하게 (기본 내용 칸 없음, 저장해도 내용은 그대로)
 // v24: 제목 예시 4개로 줄이고, 1단계는 제목만 · 2단계 빠른 문구는 '덧붙이기'가 아니라 '바꾸기',
 //      기본 내용은 비우고 안내 예시는 placeholder로, 안내 띠는 폭 맞춤
-const CACHE_NAME = 'ddakddak-notice-v24';
+// v25: 긴 문구 버튼이 단어 중간에서 끊기지 않게 (word-break:keep-all)
+const CACHE_NAME = 'ddakddak-notice-v25';
 const ASSETS = [
   './',
   './index.html',
