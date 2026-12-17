@@ -90,6 +90,8 @@ async function run(w, d){
   var st5 = rectOf(pane);
   log('5 keyboard open + scroll 1200', { scrollY: Math.round(w.scrollY), pane: st5, paneVisibleTopVs300: st5.top - 300 });
 
+  if (q.get('s') === 'kb'){ log('stop (kb screenshot state)', true); window.__MT = OUT.join('\n'); return; }
+
   /* 6) 내용 칸을 눌렀을 때(초점) 띠에 가리지 않는가 */
   body.focus();
   await sleep(1200);
