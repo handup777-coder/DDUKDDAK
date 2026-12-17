@@ -525,10 +525,18 @@ button{font-family:inherit}
     <section class="card">
       <h2><span class="stepnum">2</span> 내용 입력</h2>
       <textarea id="bodyInput" class="big-textarea" rows="4" placeholder="예: 내일 [오전 9시]부터 작업합니다.&#10;잠시 불편하시더라도 양해 부탁드립니다."></textarea>
-      <div class="emph-block" id="emphBlock" hidden>
-        <div class="sub-head">🔴 밑줄 그을 말 누르기 <small>(선택)</small></div>
-        <div class="word-chips" id="wordChips"></div>
-        <p class="input-hint">말을 톡 누르면 <b>빨간 밑줄</b>, 다시 누르면 풀려요.</p>
+      <div class="chip-grid" id="phraseChips"></div>
+      <p class="press-hint">💡 짧게 누르면 적용 · 0.5초 길게 누르면 고치기</p>
+      <p class="preset-hint" id="phraseHint">고칠 문구를 누르세요. 바꾸고 <b>바꾼 내용 적용</b>을 누르면 이 기기에만 남아요.</p>
+      <div class="preset-editor" id="phraseEditor">
+        <div class="pe-head" id="pheHead">문구 고치기</div>
+        <label class="field-label" for="pheText">문구</label>
+        <textarea id="pheText" class="big-textarea" rows="3" placeholder="예: 배관 누수 작업 예정" spellcheck="false"></textarea>
+        <p class="pe-note">💡 [단어]처럼 대괄호를 넣으면 빨간 밑줄만 그려지고, 인쇄할 땐 괄호가 안 나와요.</p>
+        <div class="pe-actions">
+          <button type="button" class="pe-save" id="pheSave">✔ 바꾼 내용 적용</button>
+          <button type="button" class="pe-cancel" id="pheCancel">취소</button>
+        </div>
       </div>
       <div class="date-box">
         <div class="sub-head">날짜 넣기 <small>(날짜가 글자로 들어가요)</small></div>
@@ -552,18 +560,10 @@ button{font-family:inherit}
         </div>
         <p class="date-hint" id="dateHint">글 중간에 커서를 두고 누르면 그 자리에 들어가요.</p>
       </div>
-      <div class="chip-grid" id="phraseChips"></div>
-      <p class="press-hint">💡 짧게 누르면 적용 · 0.5초 길게 누르면 고치기</p>
-      <p class="preset-hint" id="phraseHint">고칠 문구를 누르세요. 바꾸고 <b>바꾼 내용 적용</b>을 누르면 이 기기에만 남아요.</p>
-      <div class="preset-editor" id="phraseEditor">
-        <div class="pe-head" id="pheHead">문구 고치기</div>
-        <label class="field-label" for="pheText">문구</label>
-        <textarea id="pheText" class="big-textarea" rows="3" placeholder="예: 배관 누수 작업 예정" spellcheck="false"></textarea>
-        <p class="pe-note">💡 [단어]처럼 대괄호를 넣으면 빨간 밑줄만 그려지고, 인쇄할 땐 괄호가 안 나와요.</p>
-        <div class="pe-actions">
-          <button type="button" class="pe-save" id="pheSave">✔ 바꾼 내용 적용</button>
-          <button type="button" class="pe-cancel" id="pheCancel">취소</button>
-        </div>
+      <div class="emph-block" id="emphBlock" hidden>
+        <div class="sub-head">🔴 밑줄 그을 말 누르기 <small>(선택)</small></div>
+        <div class="word-chips" id="wordChips"></div>
+        <p class="input-hint">말을 톡 누르면 <b>빨간 밑줄</b>, 다시 누르면 풀려요.</p>
       </div>
     </section>
 

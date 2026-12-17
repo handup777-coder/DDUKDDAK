@@ -8,7 +8,8 @@
 // v24: 제목 예시 4개로 줄이고, 1단계는 제목만 · 2단계 빠른 문구는 '덧붙이기'가 아니라 '바꾸기',
 //      기본 내용은 비우고 안내 예시는 placeholder로, 안내 띠는 폭 맞춤
 // v25: 긴 문구 버튼이 단어 중간에서 끊기지 않게 (word-break:keep-all)
-const CACHE_NAME = 'ddakddak-notice-v25';
+// v26: 2단계 순서를 내용 입력 → 빠른 문구 4개 → 날짜 넣기 → 밑줄 그을 말로 바꿈
+const CACHE_NAME = 'ddakddak-notice-v26';
 const ASSETS = [
   './',
   './index.html',
