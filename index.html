@@ -42,6 +42,18 @@ button{font-family:inherit}
 
 .card{background:var(--card);border-radius:20px;padding:18px 18px 20px;border:2px solid #e8dfd0;box-shadow:0 2px 8px rgba(60,40,20,.07)}
 .card h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:25px;font-weight:800;color:var(--wine)}
+/* 1 제목 고르기 머리 줄 — 오른쪽에 제목 색상 4개(빨강·파랑·초록·검정) */
+.step-head{display:flex;justify-content:space-between;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 14px}
+.step-head h2{margin:0}
+.title-colors{display:flex;align-items:center;gap:9px;flex:none}
+.tc-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:3px;border-radius:50%;border:2px solid #d8cdb9;background:#fff;cursor:pointer;flex:none}
+.tc-btn:active{transform:scale(.94)}
+.tc-dot{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;color:#fff;font-size:17px;font-weight:900;line-height:1}
+.tc-btn[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--wine),0 0 0 4px #fff}
+@media (max-width:420px){
+  .title-colors{gap:7px}
+  .tc-btn{width:36px;height:36px}
+}
 .stepnum{display:inline-flex;width:38px;height:38px;border-radius:50%;background:var(--wine);color:#fff;align-items:center;justify-content:center;font-size:22px;flex:none;font-weight:800}
 .sub-head{font-size:20px;font-weight:800;margin:18px 0 8px;color:#4a4038}
 .sub-head small{font-weight:700;color:var(--muted);font-size:16px}
@@ -165,7 +177,7 @@ button{font-family:inherit}
 .p-banner{position:absolute;overflow:hidden;display:none}
 .p-banner img{position:absolute;display:block}
 #bottomWoori{display:none}
-#pTitle{position:absolute;text-align:center;color:#e02020;font-weight:800;white-space:pre}
+#pTitle{position:absolute;text-align:center;color:#e01e1e;font-weight:800;white-space:pre}
 #pBody{position:absolute;text-align:center;color:#111111;font-weight:700;white-space:pre}
 /* 강조: 글씨는 본문과 같은 검정 굵게 그대로, 아래에 빨간 밑줄만 */
 #pBody .hl{color:inherit;text-decoration:underline #d61f1f;-webkit-text-decoration-color:#d61f1f;text-decoration-color:#d61f1f;
@@ -517,7 +529,15 @@ button{font-family:inherit}
     </section>
 
     <section class="card">
-      <h2><span class="stepnum">1</span> 제목 고르기</h2>
+      <div class="step-head">
+        <h2><span class="stepnum">1</span> 제목 고르기</h2>
+        <div class="title-colors" id="titleColors" role="group" aria-label="제목 색상">
+          <button type="button" class="tc-btn" data-title-color="red" aria-label="제목 색상 빨강 (기본)" aria-pressed="true" title="빨강"><span class="tc-dot"></span></button>
+          <button type="button" class="tc-btn" data-title-color="blue" aria-label="제목 색상 파랑" aria-pressed="false" title="파랑"><span class="tc-dot"></span></button>
+          <button type="button" class="tc-btn" data-title-color="green" aria-label="제목 색상 초록" aria-pressed="false" title="초록"><span class="tc-dot"></span></button>
+          <button type="button" class="tc-btn" data-title-color="black" aria-label="제목 색상 검정" aria-pressed="false" title="검정"><span class="tc-dot"></span></button>
+        </div>
+      </div>
       <div class="preset-grid" id="titlePresets"></div>
       <p class="press-hint">💡 짧게 누르면 적용 · 0.5초 길게 누르면 고치기</p>
       <p class="preset-hint" id="presetHint">고칠 예시를 눌러 주세요.<br>바꾸고 싶은 건 <b>버튼 제목</b>뿐이에요. 고치고 <b>바꾼 내용 적용</b>을 누르면 이 기기에만 보관돼요.</p>
@@ -725,7 +745,19 @@ var LOGOS = {
 };
 var LOGO_KEYS = ['gold', 'wine'];
 
-var COLORS = { title: '#e02020', body: '#111111', hl: '#d61f1f',
+/* 제목 색상 4가지 (1단계 제목 고르기 머리 줄의 동그란 색 단추) */
+var TITLE_COLORS = {
+  red:   { hex: '#e01e1e', name: '빨강' },
+  blue:  { hex: '#1d4ed8', name: '파랑' },
+  green: { hex: '#15803d', name: '초록' },
+  black: { hex: '#18181b', name: '검정' }
+};
+var TITLE_COLOR_KEYS = ['red', 'blue', 'green', 'black'];
+function titleColorHex(){
+  var c = TITLE_COLORS[settings && settings.titleColor];
+  return (c || TITLE_COLORS.red).hex;
+}
+var COLORS = { title: '#e01e1e', body: '#111111', hl: '#d61f1f',
                redBorder: '#b91c1c', burgundyBorder: '#7f1d1d' };
 /* 빨간 밑줄: 글씨 크기에 비례하는 두께·간격 (미리보기 CSS의 .075em / .13em와 같은 비율) */
 var HL = { thickness: 0.075, offset: 0.13, base: 0.436, minThickness: 1.4 };
@@ -784,7 +816,7 @@ var STORAGE_KEY = 'ddakddak_notice_settings_v1';
 var PHRASE_COUNT = 4;  // 내용 빠른 문구는 4개까지 (예전 저장분이 더 있어도 4개만 쓴다)
 
 /* 기본값: A4 가로 + 상단 와인 로고 + 하단 골드 로고 + 갈색 이중 테두리 */
-var DEFAULTS = { topLogo: true, bottomLogo: true, topStyle: 'wine', bottomStyle: 'gold', bottomWoori: true, border: 'double', orientation: 'landscape', paper: 'A4' };
+var DEFAULTS = { topLogo: true, bottomLogo: true, topStyle: 'wine', bottomStyle: 'gold', bottomWoori: true, border: 'double', orientation: 'landscape', paper: 'A4', titleColor: 'red' };
 var SETTINGS_VERSION = 2;   /* 2: 처음 기본 용지를 A4 가로로 옮긴 판 */
 var settings = loadSettings();
 var savedNotices = loadSavedList();
@@ -1578,6 +1610,7 @@ function render(){
   applyBanner(bottomBanner, L.botB);
   applyWoori(bottomBanner, L.botB);
 
+  pTitle.style.color = titleColorHex();
   if (L.title){ pTitle.style.display = 'block'; renderPlainBlock(pTitle, L.title); }
   else { pTitle.style.display = 'none'; pTitle.innerHTML = ''; }
 
@@ -1764,6 +1797,7 @@ function loadSettings(){
   if (out.border !== 'red' && out.border !== 'double') out.border = DEFAULTS.border;
   if (out.orientation !== 'portrait' && out.orientation !== 'landscape') out.orientation = DEFAULTS.orientation;
   if (out.paper !== 'A4' && out.paper !== 'A3') out.paper = DEFAULTS.paper;
+  if (TITLE_COLOR_KEYS.indexOf(out.titleColor) < 0) out.titleColor = DEFAULTS.titleColor;
   /* 이전 판의 기본값은 'A4 세로'였다 — 저장된 설정에 표시가 없으면 한 번만 새 기본값(A4 가로)으로 옮긴다 */
   if (!s.sv && ('orientation' in s)) out.orientation = DEFAULTS.orientation;
   out.topLogo = !!out.topLogo;
@@ -1783,7 +1817,7 @@ function loadSavedList(){
   for (var i = 0; i < s.saved.length && out.length < 5; i++){
     var x = s.saved[i];
     if (x && typeof x === 'object') out.push({ title: String(x.title || ''), body: String(x.body || ''),
-      emphasis: String(x.emphasis || '') });
+      emphasis: String(x.emphasis || ''), titleColor: (TITLE_COLORS[x.titleColor] ? x.titleColor : '') });
   }
   return out;
 }
@@ -1923,6 +1957,12 @@ function buildUI(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-paper]'), function(b){
     b.addEventListener('click', function(){
       settings.paper = b.getAttribute('data-paper'); syncSettingsUI(); render();
+    });
+  });
+  // 제목 색상 (빨강 · 파랑 · 초록 · 검정)
+  Array.prototype.forEach.call(document.querySelectorAll('[data-title-color]'), function(b){
+    b.addEventListener('click', function(){
+      settings.titleColor = b.getAttribute('data-title-color'); syncSettingsUI(); render();
     });
   });
 
@@ -2495,6 +2535,14 @@ function syncSettingsUI(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-paper]'), function(el){
     el.classList.toggle('active', el.getAttribute('data-paper') === settings.paper);
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-title-color]'), function(el){
+    var key = el.getAttribute('data-title-color');
+    var c = TITLE_COLORS[key] || TITLE_COLORS.red;
+    var on = (key === settings.titleColor);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var dot = el.querySelector('.tc-dot');
+    if (dot){ dot.style.background = c.hex; dot.textContent = on ? '✓' : ''; }
+  });
 }
 
 /* ===== 내 안내문 저장 목록 (최대 5개, 이 기기에만) ===== */
@@ -2529,11 +2577,11 @@ function renderSavedList(){
 }
 
 function savePreset(){
-  var cur = { title: titleText.trim(), body: bodyText.trim(), emphasis: emphasisText.trim() };
+  var cur = { title: titleText.trim(), body: bodyText.trim(), emphasis: emphasisText.trim(), titleColor: settings.titleColor };
   if (!cur.title && !cur.body){ toast('제목이나 내용을 먼저 적어 주세요.'); return; }
   for (var i = savedNotices.length - 1; i >= 0; i--){
     var s = savedNotices[i];
-    if (s.title === cur.title && s.body === cur.body && s.emphasis === cur.emphasis) savedNotices.splice(i, 1);
+    if (s.title === cur.title && s.body === cur.body && s.emphasis === cur.emphasis && (s.titleColor || DEFAULTS.titleColor) === cur.titleColor) savedNotices.splice(i, 1);
   }
   savedNotices.unshift(cur);
   if (savedNotices.length > 5) savedNotices.length = 5;
@@ -2545,10 +2593,12 @@ function loadPreset(idx){
   var s = savedNotices[idx];
   if (!s) return;
   titleText = s.title; bodyText = s.body; emphasisText = s.emphasis || '';
+  if (TITLE_COLORS[s.titleColor]) settings.titleColor = s.titleColor;
   absorbEmphasis();
   titleInput.value = titleText; bodyInput.value = bodyText;
   caretPos = bodyInput.value.length;
   caretEnd = caretPos;
+  syncSettingsUI();
   syncTitlePresets();
   render();
   toast('불러왔어요: ' + (s.title || '안내문'));
@@ -2587,7 +2637,7 @@ var recentExpanded = false;
 function snapshotSettings(){
   return { paper: settings.paper, orientation: settings.orientation, border: settings.border,
            topLogo: settings.topLogo, bottomLogo: settings.bottomLogo, bottomWoori: settings.bottomWoori,
-           topStyle: settings.topStyle, bottomStyle: settings.bottomStyle };
+           topStyle: settings.topStyle, bottomStyle: settings.bottomStyle, titleColor: settings.titleColor };
 }
 
 function sanitizeSnapshot(s){
@@ -2598,6 +2648,7 @@ function sanitizeSnapshot(s){
   if (s.border === 'double' || s.border === 'red') o.border = s.border;
   if (LOGO_KEYS.indexOf(s.topStyle) >= 0) o.topStyle = s.topStyle;
   if (LOGO_KEYS.indexOf(s.bottomStyle) >= 0) o.bottomStyle = s.bottomStyle;
+  if (TITLE_COLOR_KEYS.indexOf(s.titleColor) >= 0) o.titleColor = s.titleColor;
   o.topLogo = !!s.topLogo;
   o.bottomLogo = !!s.bottomLogo;
   o.bottomWoori = !!s.bottomWoori;
@@ -2879,7 +2930,7 @@ function drawToCanvas(scale){
       flushUnder();
     }
   }
-  drawPlain(LL.title, COLORS.title, '800');
+  drawPlain(LL.title, titleColorHex(), '800');
   drawRich(LL.body, '700');
   return cv;
 }
