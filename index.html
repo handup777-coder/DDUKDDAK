@@ -62,7 +62,7 @@ button{font-family:inherit}
 .preset-editor.flash{animation:pe-flash 1.1s ease-out 1;border-color:#2f6b3a}
 @media (prefers-reduced-motion: reduce){.preset-editor.flash{animation:none;border-color:#2f6b3a;background:#eef8ea}}
 /* 길게 누르기 안내 — 어르신도 알아보게 큰 글씨 알약 모양으로 */
-.press-hint{display:table;max-width:100%;margin:12px auto 2px;padding:6px 16px;border-radius:999px;border:2px solid #e0a86a;background:#fff3d6;font-size:16.5px;font-weight:800;color:#6a3b00;text-align:center;line-height:1.35;letter-spacing:-0.1px;word-break:keep-all}
+.press-hint{display:block;width:100%;max-width:100%;margin:12px 0 2px;padding:6px 16px;border-radius:999px;border:2px solid #e0a86a;background:#fff3d6;font-size:16.5px;font-weight:800;color:#6a3b00;text-align:center;line-height:1.35;letter-spacing:-0.1px;word-break:keep-all}
 .preset:active{transform:scale(.98)}
 .preset.active{background:var(--wine);border-color:var(--wine-dark);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
 .preset-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -100,6 +100,9 @@ button{font-family:inherit}
 .chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .chip{min-height:62px;padding:8px 10px;font-size:21px;font-weight:700;border-radius:14px;border:3px solid #e2cfa4;background:#fff7e6;color:#5a3a12;cursor:pointer;line-height:1.25}
 .chip:active{transform:scale(.98)}
+/* 지금 본문에 들어가 있는 문구는 1단계처럼 진하게 표시 */
+.chip.active{background:var(--wine);border-color:var(--wine-dark);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.chip-grid.editing .chip.active{background:var(--wine);border-color:var(--wine-dark);color:#fff}
 .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip.small{min-height:48px;font-size:18px;padding:6px 16px}
 .chip-grid.editing .chip{border-style:dashed;border-color:#c08a00;background:#fffbeb}
@@ -521,7 +524,7 @@ button{font-family:inherit}
 
     <section class="card">
       <h2><span class="stepnum">2</span> 내용 입력</h2>
-      <textarea id="bodyInput" class="big-textarea" rows="4" placeholder="여기에 큰 글씨로 들어갈 내용을 적으세요"></textarea>
+      <textarea id="bodyInput" class="big-textarea" rows="4" placeholder="예: 내일 [오전 9시]부터 작업합니다.&#10;잠시 불편하시더라도 양해 부탁드립니다."></textarea>
       <div class="emph-block" id="emphBlock" hidden>
         <div class="sub-head">🔴 밑줄 그을 말 누르기 <small>(선택)</small></div>
         <div class="word-chips" id="wordChips"></div>
@@ -555,7 +558,7 @@ button{font-family:inherit}
       <div class="preset-editor" id="phraseEditor">
         <div class="pe-head" id="pheHead">문구 고치기</div>
         <label class="field-label" for="pheText">문구</label>
-        <input id="pheText" class="big-input" type="text" placeholder="예: 배관 누수 작업 예정" autocomplete="off">
+        <textarea id="pheText" class="big-textarea" rows="3" placeholder="예: 배관 누수 작업 예정" spellcheck="false"></textarea>
         <p class="pe-note">💡 [단어]처럼 대괄호를 넣으면 빨간 밑줄만 그려지고, 인쇄할 땐 괄호가 안 나와요.</p>
         <div class="pe-actions">
           <button type="button" class="pe-save" id="pheSave">✔ 바꾼 내용 적용</button>
@@ -745,16 +748,23 @@ var FONT_STACK = '"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sa
 /* 기본 예시 (이 기기에서 고칠 수 있다) */
 var DEFAULT_PRESETS = [
   { title: '누수 주의',   body: '현재 [복구 작업중] 입니다.\n다소 불편하시더라도 양해바랍니다.' },
-  { title: '낙수 주의',   body: '배관 작업으로 [낙수 주의] 바랍니다.\n통행에 주의해 주세요.' },
   { title: '고장 수리중', body: '현재 [자재 수급중] 입니다.\n다소 불편하시더라도 양해바랍니다.' },
   { title: '승강기 고장', body: '현재 [승강기 고장] 수리중 입니다.\n계단을 이용해 주시기 바랍니다.' },
-  { title: '청소 중',     body: '[청소 작업중] 입니다.\n미끄럼에 주의하세요.' },
-  { title: '고장 사용금지', body: '' },
-  { title: '주차 금지',   body: '배관 작업으로\n[이동 주차] 부탁드립니다.' },
-  { title: '출입 금지',   body: '' }
+  { title: '주차 금지',   body: '배관 작업으로\n[이동 주차] 부탁드립니다.' }
 ];
-/* 내용 빠른 문구 4개 (이 기기에서 고칠 수 있다) */
-var DEFAULT_PHRASES = ['배관 누수 작업 예정', '이동 주차 부탁드립니다', '승강기 점검 중', '미끄럼 주의'];
+/* 제목 예시 4개 (2줄 × 2개) — 고르기 쉬운 대표 제목만 */
+var PRESET_COUNT = 4;
+/* 예전 판의 기본 8개 — 한 번도 손대지 않은 기기면 새 4개로 바꿔 준다 */
+var LEGACY_PRESET_TITLES = ['누수 주의', '낙수 주의', '고장 수리중', '승강기 고장', '청소 중', '고장 사용금지', '주차 금지', '출입 금지'];
+/* 내용 빠른 문구 4개 (이 기기에서 고칠 수 있다) — 누르면 본문이 이 문구로 바뀐다 */
+var DEFAULT_PHRASES = [
+  '현재 [자재 수급중] 입니다.\n다소 불편하시더라도 양해 바랍니다.',
+  '작업으로 인해 [차량 이동] 부탁드립니다.',
+  '안전 점검으로 [잠시 사용이 제한]됩니다.',
+  '바닥 물기로 [미끄럼 주의] 바랍니다.'
+];
+/* 예전 판의 기본 문구 — 한 번도 손대지 않은 기기면 새 기본 문구로 바꿔 준다 */
+var LEGACY_PHRASES = ['배관 누수 작업 예정', '이동 주차 부탁드립니다', '승강기 점검 중', '미끄럼 주의'];
 var STORAGE_KEY = 'ddakddak_notice_settings_v1';
 var PHRASE_COUNT = 4;  // 내용 빠른 문구는 4개까지 (예전 저장분이 더 있어도 4개만 쓴다)
 
@@ -771,7 +781,7 @@ var editingPhrases = false;
 var phraseIndex = -1;
 var lastText = loadLastText();
 var titleText  = lastText ? lastText.title    : '누수 주의';
-var bodyText   = lastText ? lastText.body     : '현재 [복구 작업중] 입니다.\n다소 불편하시더라도 양해바랍니다.';
+var bodyText   = lastText ? lastText.body     : '';   /* 처음에는 내용을 비워 둔다 (지우고 쓰지 않게) */
 var emphasisText = lastText ? (lastText.emphasis || '') : '';
 
 /* ===== 화면 접기 상태 (휴대폰 미리보기 · 빠른 방법) — 이 기기에만 남는다 ===== */
@@ -1571,6 +1581,7 @@ function render(){
   var pv = $('previewPaper');
   if (pv) setPreviewPaper();
   renderWords();      /* 밑줄 그을 말 버튼도 본문과 늘 맞춰 둔다 */
+  syncPhraseChips();  /* 빠른 문구 버튼의 '지금 쓰는 문구' 표시도 맞춘다 */
   syncVoiceEditFields();   /* 말로 쓰기 확인 칸도 제목·본문과 늘 맞춰 둔다 */
   saveSettings();
   fitPreview();
@@ -1708,6 +1719,10 @@ function loadPhrases(){
       }
     }
   }
+  // 예전 기본 문구를 그대로 쓰던 기기는 손대지 않은 것이므로 새 기본 문구로
+  if (out.length === LEGACY_PHRASES.length && out.join('\u0000') === LEGACY_PHRASES.join('\u0000')){
+    return defaultPhrases();
+  }
   // 4개보다 적으면 기본 문구로 채운다
   if (out.length < PHRASE_COUNT){
     var dp = defaultPhrases();
@@ -1722,15 +1737,27 @@ function loadPresets(){
   var raw = s.presets;
   if (raw && raw.length){
     var out = [];
+    /* 예전 판에서 4개보다 많이 저장됐어도 앞의 4개만 쓴다 */
     for (var i = 0; i < raw.length && out.length < 12; i++){
       var x = raw[i];
       if (x && typeof x === 'object'){
         out.push({ title: String(x.title || ''), body: String(x.body == null ? '' : x.body) });
       }
     }
-    if (out.length) return out;
+    if (out.length){
+      /* 예전 기본 8개를 그대로 쓰던 기기는 손대지 않은 것이므로 새 기본 4개로 */
+      if (isUntouchedLegacyPresets(out)) return defaultPresets();
+      return out.slice(0, PRESET_COUNT);
+    }
   }
   return defaultPresets();
+}
+function isUntouchedLegacyPresets(list){
+  if (list.length !== LEGACY_PRESET_TITLES.length) return false;
+  for (var i = 0; i < list.length; i++){
+    if ((list[i].title || '') !== LEGACY_PRESET_TITLES[i]) return false;
+  }
+  return true;
 }
 function saveSettings(){
   try {
@@ -1755,7 +1782,7 @@ function buildUI(){
     if (confirmResolve && (ev.key === 'Escape' || ev.key === 'Esc')) closeConfirm(false);
   });
 
-  // 제목 예시 (누르면 제목 + 내용이 함께 채워짐 / 편집 중에는 고치기 화면이 열림)
+  // 제목 예시 (누르면 제목만 바뀜 — 내용은 2단계에서 / 편집 중에는 고치기 화면이 열림)
   renderPresets();
   $('btnEditPresets').addEventListener('click', function(){ setEditMode(!editingPresets); });
   $('btnResetAll').addEventListener('click', resetAll);
@@ -2185,13 +2212,9 @@ function renderPresets(){
     b.addEventListener('click', function(){
       if (b.__lpBlock) return;                 /* 길게 눌러 고치기를 열었으면 그냥 넘기기 */
       if (editingPresets){ openPresetEditor(idx); return; }
+      /* 1단계는 제목만 바꾼다 — 내용(2단계)은 그대로 둔다 */
       titleText = p.title;
       titleInput.value = p.title;
-      bodyText = p.body || '';
-      bodyInput.value = bodyText;
-      caretPos = bodyInput.value.length;
-      caretEnd = caretPos;
-      emphasisText = '';
       syncTitlePresets();
       render();
     });
@@ -2209,19 +2232,30 @@ function renderPhrases(){
   phrases.forEach(function(phrase, idx){
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip';
-    b.textContent = (editingPhrases ? '' : '+ ') + phrase;
+    b.setAttribute('data-phrase', phrase);
+    /* 버튼에는 줄바꿈 없이 한 줄로 보여 준다 (누르면 본문이 이 문구로 바뀐다) */
+    b.textContent = editingPhrases ? '' : phrase.replace(/\s*\n\s*/g, ' ');
     b.addEventListener('click', function(){
       if (b.__lpBlock) return;                 /* 길게 눌러 고치기를 열었으면 그냥 넘기기 */
       if (editingPhrases){ openPhraseEditor(idx); return; }
-      var cur = bodyInput.value.replace(/\s+$/, '');
-      bodyInput.value = cur ? (cur + '\n' + phrase) : phrase;
-      bodyText = bodyInput.value;
+      /* 덧붙이지 않고 이 문구로 바꿔 준다 */
+      bodyInput.value = phrase;
+      bodyText = phrase;
       caretPos = bodyInput.value.length;
       caretEnd = caretPos;
       render();
     });
     makeLongPress(b, function(){ openPhraseEditor(idx); });   /* 0.5초 길게 누르면 바로 고치기 */
     pc.appendChild(b);
+  });
+  syncPhraseChips();
+}
+
+/* 지금 본문이 어느 문구와 똑같은지 버튼에 표시 (1단계 제목 예시와 같은 방식) */
+function syncPhraseChips(){
+  var cur = String(bodyText || '').trim();
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function(b){
+    b.classList.toggle('active', (b.getAttribute('data-phrase') || '') === cur);
   });
 }
 
