@@ -2,7 +2,9 @@
 // 범위: self.registration.scope = .../DDUKDDAK/
 // v21: 민철보드(/MinCheol/) 저장소에서 DDUKDDAK 저장소로 분리 배포.
 //      manifest에 고유 id(/DDUKDDAK/), start_url·scope를 절대 경로로 명시 → 캐시를 새로 받도록 버전 갱신
-const CACHE_NAME = 'ddakddak-notice-v21';
+// v22: 제목 예시·빠른 문구 0.45초 길게 누르기 개선(흔들림 20px 허용, touch-action pan-y,
+//      고치기 화면 열릴 때 반짝·진동·바로 입력). 새 파일을 받도록 버전 갱신
+const CACHE_NAME = 'ddakddak-notice-v22';
 const ASSETS = [
   './',
   './index.html',
