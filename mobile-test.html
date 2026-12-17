@@ -49,6 +49,17 @@ async function run(w, d){
                   panePosition: getComputedStyle(pane).position,
                   paneTopCss: getComputedStyle(pane).top });
   log('pin vars at load', { pinTop: pinTop(), pinH: pinH() });
+  if (q.get('s') === 'old'){
+    /* 예전 배포본(그리드 한 줄 배치 · top:0)을 그대로 흉내내 비교한다 */
+    var lay = d.querySelector('.layout'), ctl = d.querySelector('.controls');
+    lay.style.display = 'grid';
+    lay.style.gridTemplateColumns = 'minmax(0,1fr)';
+    lay.style.gridTemplateAreas = '"preview" "controls"';
+    lay.style.gap = '14px';
+    ctl.style.marginTop = '0';
+    pane.style.top = '0px';
+    log('old mode applied', { display: getComputedStyle(lay).display, paneTopCss: getComputedStyle(pane).top });
+  }
   log('scrollMargin bodyInput', getComputedStyle(body).scrollMarginTop);
   log('scrollPadding html', getComputedStyle(d.documentElement).scrollPaddingTop);
 
@@ -91,6 +102,7 @@ async function run(w, d){
   log('5 keyboard open + scroll 1200', { scrollY: Math.round(w.scrollY), pane: st5, paneVisibleTopVs300: st5.top - 300 });
 
   if (q.get('s') === 'kb'){ log('stop (kb screenshot state)', true); window.__MT = OUT.join('\n'); return; }
+  if (q.get('s') === 'old'){ log('stop (old compare)', true); window.__MT = OUT.join('\n'); return; }
 
   /* 6) 내용 칸을 눌렀을 때(초점) 띠에 가리지 않는가 */
   body.focus();
@@ -105,6 +117,8 @@ async function run(w, d){
   var st7 = rectOf(pane), next = rectOf(d.getElementById('titleInput'));
   log('7 collapsed with keyboard', { pane: st7, pinH: pinH(), pinTop: pinTop(), collapsed: pane.classList.contains('collapsed'),
         titleInput: next });
+
+  if (q.get('s') === 'kbc'){ log('stop (collapsed + keyboard screenshot)', true); window.__MT = OUT.join('\n'); return; }
 
   /* 8) 자판이 닫히면 곧바로 제자리로 */
   Object.defineProperty(vv, 'offsetTop', { configurable: true, get: function(){ return 0; } });
