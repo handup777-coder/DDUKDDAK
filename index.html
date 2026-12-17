@@ -504,14 +504,12 @@ button{font-family:inherit}
       <h2><span class="stepnum">1</span> 제목 고르기</h2>
       <div class="preset-grid" id="titlePresets"></div>
       <p class="press-hint">💡 짧게 누르면 적용 · 0.5초 길게 누르면 고치기</p>
-      <p class="preset-hint" id="presetHint">고칠 예시를 눌러 주세요.<br>제목과 내용을 바꾸고 <b>바꾼 내용 적용</b>을 누르면 이 기기에만 보관돼요.</p>
+      <p class="preset-hint" id="presetHint">고칠 예시를 눌러 주세요.<br>바꾸고 싶은 건 <b>버튼 제목</b>뿐이에요. 고치고 <b>바꾼 내용 적용</b>을 누르면 이 기기에만 보관돼요.</p>
       <div class="preset-editor" id="presetEditor">
         <div class="pe-head" id="peHead">예시 고치기</div>
-        <label class="field-label" for="peTitle">제목</label>
+        <label class="field-label" for="peTitle">버튼 제목</label>
         <input id="peTitle" class="big-input" type="text" placeholder="예: 누수 주의" autocomplete="off">
-        <label class="field-label" for="peBody">내용</label>
-        <textarea id="peBody" class="big-textarea" rows="3" placeholder="예: 현재 [복구 작업중] 입니다."></textarea>
-        <p class="pe-note">💡 [단어]처럼 대괄호를 넣으면 빨간 밑줄만 그려지고, 인쇄할 땐 괄호가 안 나와요.</p>
+        <p class="pe-note">💡 제목만 바뀌고, 이 예시에 들어 있던 기본 내용은 그대로 남아요.</p>
         <div class="pe-actions">
           <button type="button" class="pe-save" id="peSave">✔ 바꾼 내용 적용</button>
           <button type="button" class="pe-cancel" id="peCancel">취소</button>
@@ -2300,8 +2298,7 @@ function openPresetEditor(idx){
   if (!p) return;
   editingIndex = idx;
   $('peHead').textContent = '예시 고치기 · ' + (p.title || ('예시 ' + (idx + 1)));
-  $('peTitle').value = p.title || '';
-  $('peBody').value = p.body || '';
+  $('peTitle').value = p.title || '';        /* 제목만 고친다 (기본 내용은 그대로) */
   $('presetEditor').classList.add('show');
   showEditorOpen($('presetEditor'), $('peTitle'));
 }
@@ -2311,16 +2308,24 @@ function closePresetEditor(){
   $('presetEditor').classList.remove('show');
 }
 
+/* 예시 고치기는 '버튼 제목'만 바꾼다. 예시에 딸린 기본 내용(body)은 건드리지 않는다. */
 function savePresetEditor(){
   if (editingIndex < 0 || !presets[editingIndex]){ closePresetEditor(); return; }
+  var p = presets[editingIndex];
+  var oldTitle = p.title || '';
   var t = $('peTitle').value.replace(/^\s+|\s+$/g, '');
-  var b = $('peBody').value.replace(/^\s+|\s+$/g, '');
-  if (!t && !b){ toast('제목이나 내용을 적어 주세요.'); return; }
-  presets[editingIndex] = { title: t, body: b };
+  if (!t){ toast('제목을 적어 주세요.'); return; }
+  p.title = t;
+  var wasSelected = (titleText || '').trim() === oldTitle;   /* 지금 쓰고 있는 예시였는지 */
+  if (wasSelected){
+    titleText = t;
+    titleInput.value = t;
+  }
   saveSettings();
   renderPresets();
   closePresetEditor();
-  toast('예시를 바꿨어요.');
+  if (wasSelected) render();
+  toast('예시 제목을 바꿨어요.');
 }
 
 function resetAll(){

@@ -4,7 +4,8 @@
 //      manifest에 고유 id(/DDUKDDAK/), start_url·scope를 절대 경로로 명시 → 캐시를 새로 받도록 버전 갱신
 // v22: 제목 예시·빠른 문구 0.45초 길게 누르기 개선(흔들림 20px 허용, touch-action pan-y,
 //      고치기 화면 열릴 때 반짝·진동·바로 입력). 새 파일을 받도록 버전 갱신
-const CACHE_NAME = 'ddakddak-notice-v22';
+// v23: 제목 예시 고치기를 '버튼 제목'만 바꾸도록 단순하게 (기본 내용 칸 없음, 저장해도 내용은 그대로)
+const CACHE_NAME = 'ddakddak-notice-v23';
 const ASSETS = [
   './',
   './index.html',
