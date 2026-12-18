@@ -1724,12 +1724,14 @@ function syncPinHeight(){
 function fitPin(measure){
   var root = document.documentElement;
   if (!root) return;
-  var top = window.innerWidth <= 980 ? pinOffsetTop() : 0;
+  var narrow = window.innerWidth <= 980;
+  var top = narrow ? pinOffsetTop() : 0;
+  /* offsetTop 이 그대로면 CSS 값도 다시 쓰지 않는다 (자판이 움직이는 동안 여러 번 불려도 조용하게) */
   if (top !== pinTop){
     pinTop = top;
     root.style.setProperty('--pin-top', top + 'px');
   }
-  if (window.innerWidth > 980){ pinDirty = false; syncPinHeight(); return; }
+  if (!narrow){ if (pinDirty || measure){ pinDirty = false; syncPinHeight(); } return; }
   if (measure || pinDirty){ pinDirty = false; syncPinHeight(); }
 }
 
@@ -1790,8 +1792,35 @@ function syncPreviewCollapse(){
 }
 
 function togglePreviewCollapse(){
+  /* 사용자가 직접 접고 펼치면 그 선택을 따른다 (기본값 고치기 때문에 자동으로 접힌 것이었다면 풀어 준다) */
+  previewAutoCollapsedForEditor = false;
   ui.previewCollapsed = !ui.previewCollapsed;
   saveUi();
+  syncPreviewCollapse();
+}
+
+/* ===== 기본값(제목 예시·빠른 문구) 고치기 창이 열려 있는 동안 미리보기 자동 접기 =====
+   길게 눌러 고치는 것은 지금 만들고 있는 안내문이 아니라 '버튼 기본값'이라,
+   고치는 동안은 휴대폰의 붙박이 미리보기 띠를 접어 화면을 비워 준다.
+   사용자가 저장해 둔 접기/펼치기 설정(ui.previewCollapsed)은 건드리지 않고(saveUi 안 함),
+   자동으로 접었을 때만 창을 닫을 때 원래대로 펼쳐 준다. */
+var previewAutoCollapsedForEditor = false;
+function defaultEditorOpen(){
+  var a = $('presetEditor'), b = $('phraseEditor');
+  return !!((a && a.classList.contains('show')) || (b && b.classList.contains('show')));
+}
+function collapsePreviewForEditor(){
+  if (window.innerWidth > 980) return;      /* PC에는 접기 버튼·접힌 상태가 없다 */
+  if (ui.previewCollapsed) return;          /* 이미 사용자가 접어 두었으면 그대로 둔다 */
+  previewAutoCollapsedForEditor = true;
+  ui.previewCollapsed = true;               /* 화면 상태만 바꾸고 저장하지 않는다 */
+  syncPreviewCollapse();
+}
+function restorePreviewAfterEditor(){
+  if (!previewAutoCollapsedForEditor) return;
+  if (defaultEditorOpen()) return;          /* 다른 고치기 창이 아직 열려 있으면 접힌 채로 둔다 */
+  previewAutoCollapsedForEditor = false;
+  ui.previewCollapsed = false;
   syncPreviewCollapse();
 }
 
@@ -2444,6 +2473,7 @@ function openPhraseEditor(idx){
   $('pheHead').textContent = '문구 고치기 · ' + phrase;
   $('pheText').value = phrase;
   $('phraseEditor').classList.add('show');
+  collapsePreviewForEditor();
   showEditorOpen($('phraseEditor'), $('pheText'));
 }
 
@@ -2465,6 +2495,7 @@ function showEditorOpen(box, field){
 function closePhraseEditor(){
   phraseIndex = -1;
   $('phraseEditor').classList.remove('show');
+  restorePreviewAfterEditor();
 }
 
 function savePhraseEditor(){
@@ -2493,12 +2524,14 @@ function openPresetEditor(idx){
   $('peHead').textContent = '예시 고치기 · ' + (p.title || ('예시 ' + (idx + 1)));
   $('peTitle').value = p.title || '';        /* 제목만 고친다 (기본 내용은 그대로) */
   $('presetEditor').classList.add('show');
+  collapsePreviewForEditor();
   showEditorOpen($('presetEditor'), $('peTitle'));
 }
 
 function closePresetEditor(){
   editingIndex = -1;
   $('presetEditor').classList.remove('show');
+  restorePreviewAfterEditor();
 }
 
 /* 예시 고치기는 '버튼 제목'만 바꾼다. 예시에 딸린 기본 내용(body)은 건드리지 않는다. */
