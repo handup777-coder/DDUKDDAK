@@ -27,7 +27,9 @@
 // v35: PC(넓은 화면 min-width:981px)에서는 '⚡ 빠른 방법(말로 쓰기·카톡 붙여넣기)' 섹션을 감춤 (#9300)
 // v36: '카톡 공지 붙여넣기' → '📋 글 붙여넣기'로 이름을 풀어 씀 (문자·카톡 등 복사한 글 공통), 공유 안내 문구도 일반화 (#9311)
 // v37: PC(넓은 화면)에서는 '📤 공유하기'도 감춤 — PC는 인쇄·사진으로 받기 두 가지만 (#9270)
-const CACHE_NAME = 'ddakddak-notice-v37';
+// v38: v33에서 주석 한 줄을 잘못 닫아 toast·safeTitle·needRealText가 주석에 묻혔던 것을 되살림
+//      (v33~v37에서 안내 문구가 뜨지 않고 '사진으로 받기'·공유가 동작하지 않던 문제)
+const CACHE_NAME = 'ddakddak-notice-v38';
 const ASSETS = [
   './',
   './index.html',
