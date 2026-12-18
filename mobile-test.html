@@ -110,11 +110,15 @@
     await sleep(300);
     var presTopAfterClose = tp.getBoundingClientRect().top;
     var paneH2 = Math.round(pane.getBoundingClientRect().height);
-    var dPres = Math.round((presTopAfterClose - presTopBeforeClose) * 10) / 10;
+    var paneBottom1 = pane.getBoundingClientRect().bottom;
+    var presHit = D.elementFromPoint(195, Math.min(843, Math.max(1, tp.getBoundingClientRect().top + 40)));
+    var presVisible = !!(presHit && (tp === presHit || tp.contains(presHit)));
+    var dPres = Math.round((presTopAfterClose - (paneBottom1 + 12)) * 10) / 10;
     ok('제목 고치기 취소: 창 닫힘', !pe.classList.contains('show'));
     ok('제목 고치기 취소: 미리보기 다시 펼침', !pane.classList.contains('collapsed') && paneH2 === paneH0, { collapsed: pane.classList.contains('collapsed'), h: paneH2 });
-    ok('제목 고치기 취소: 버튼 자리 화면에서 그대로 (|delta|<=2px)', Math.abs(dPres) <= 2,
-       { before: Math.round(presTopBeforeClose * 10) / 10, after: Math.round(presTopAfterClose * 10) / 10, delta: dPres,
+    ok('제목 고치기 취소: 버튼이 펼친 미리보기 띠 바로 아래에 보임 (오차<=2px)', presVisible && Math.abs(dPres) <= 2,
+       { paneBottom: Math.round(paneBottom1), topBeforeClose: Math.round(presTopBeforeClose * 10) / 10, topAfter: Math.round(presTopAfterClose * 10) / 10,
+         wantTop: Math.round(paneBottom1 + 12), deltaFromWant: dPres, hit: presHit ? (presHit.id || presHit.className || presHit.tagName) : null,
          scrollBefore: Math.round(scrollBeforeClose), scrollAfter: Math.round(W.scrollY) });
 
     /* 3) 빠른 문구 고치기: 열기 → 취소 닫기 */
@@ -135,11 +139,15 @@
     D.getElementById('pheCancel').click();
     await sleep(300);
     var phrTopAfterClose = pc.getBoundingClientRect().top;
-    var dPhr = Math.round((phrTopAfterClose - phrTopBeforeClose) * 10) / 10;
+    var paneBottom2 = pane.getBoundingClientRect().bottom;
+    var phrHit = D.elementFromPoint(195, Math.min(843, Math.max(1, pc.getBoundingClientRect().top + 30)));
+    var phrVisible = !!(phrHit && (pc === phrHit || pc.contains(phrHit)));
+    var dPhr = Math.round((phrTopAfterClose - (paneBottom2 + 12)) * 10) / 10;
     ok('문구 고치기 취소: 창 닫힘', !phe.classList.contains('show'));
     ok('문구 고치기 취소: 미리보기 다시 펼침', !pane.classList.contains('collapsed') && Math.round(pane.getBoundingClientRect().height) === paneH0);
-    ok('문구 고치기 취소: 문구 자리 화면에서 그대로 (|delta|<=2px)', Math.abs(dPhr) <= 2,
-       { before: Math.round(phrTopBeforeClose * 10) / 10, after: Math.round(phrTopAfterClose * 10) / 10, delta: dPhr,
+    ok('문구 고치기 취소: 문구 버튼이 펼친 미리보기 띠 바로 아래에 보임 (오차<=2px)', phrVisible && Math.abs(dPhr) <= 2,
+       { paneBottom: Math.round(paneBottom2), topBeforeClose: Math.round(phrTopBeforeClose * 10) / 10, topAfter: Math.round(phrTopAfterClose * 10) / 10,
+         wantTop: Math.round(paneBottom2 + 12), deltaFromWant: dPhr, hit: phrHit ? (phrHit.id || phrHit.className || phrHit.tagName) : null,
          scrollBefore: Math.round(scrollBeforeClose2), scrollAfter: Math.round(W.scrollY) });
 
     restoreStorage();

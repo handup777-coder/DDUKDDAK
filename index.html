@@ -1820,19 +1820,24 @@ function collapsePreviewForEditor(){
 function restorePreviewAfterEditor(anchor){
   if (!previewAutoCollapsedForEditor) return;
   if (defaultEditorOpen()) return;          /* 다른 고치기 창이 아직 열려 있으면 접힌 채로 둔다 */
-  /* 미리보기를 다시 펼치면 띠가 길어진 만큼 아래 내용이 내려간다.
-     닫기 전에 보고 있던 버튼 자리(anchor)가 화면에서 같은 곳에 남도록, 내려간 만큼 되돌려 스크롤한다. */
-  var ref = anchor || null;
-  var beforeTop = (ref && ref.getBoundingClientRect) ? ref.getBoundingClientRect().top : 0;
   previewAutoCollapsedForEditor = false;
   ui.previewCollapsed = false;
   syncPreviewCollapse();
+  /* 미리보기를 다시 펼치면 띠가 화면 위를 더 차지한다(접힘 65px → 펼침 265px).
+     그대로 두면 보던 버튼이 펼쳐진 미리보기 띠에 가려지므로,
+     버튼이 띠 바로 아래에 보이도록 화면을 알맞게 되돌린다. */
+  var ref = anchor || null;
   if (!ref || !ref.getBoundingClientRect) return;
-  var delta = ref.getBoundingClientRect().top - beforeTop;
-  if (Math.abs(delta) < 1) return;
-  try { window.scrollBy(0, delta); }
-  catch (e){
-    try { window.scrollTo(window.pageXOffset || 0, (window.pageYOffset || 0) + delta); } catch (e2){}
+  var pane = (typeof document !== 'undefined' && document.querySelector) ? document.querySelector('.preview-pane') : null;
+  var barBottom = pane ? pane.getBoundingClientRect().bottom : 0;
+  var top = ref.getBoundingClientRect().top;
+  var wantTop = barBottom + 12;     /* .card, #titlePresets, #phraseChips 의 scroll-margin-top 과 같은 여백 */
+  if (top < wantTop - 1){
+    var delta = top - wantTop;      /* 음수: 화면을 위로 되돌린다 */
+    try { window.scrollBy(0, delta); }
+    catch (e){
+      try { window.scrollTo(window.pageXOffset || 0, (window.pageYOffset || 0) + delta); } catch (e2){}
+    }
   }
 }
 
