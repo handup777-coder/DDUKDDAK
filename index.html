@@ -665,12 +665,8 @@ button{font-family:inherit}
 
     <section class="card manage-card">
       <h2>🔧 관리 설정</h2>
-      <p class="save-help">예시·문구를 고치거나 처음 상태로 되돌릴 때만 써요.<br>평소에는 안 눌러도 돼요.</p>
-      <div class="preset-tools">
-        <button type="button" class="tool-btn" id="btnEditPresets">✏️ 예시 편집</button>
-        <button type="button" class="tool-btn" id="btnEditPhrases">✏️ 문구 편집</button>
-      </div>
-      <div class="preset-tools one" style="margin-top:10px">
+      <p class="save-help">처음 상태로 되돌릴 때만 써요.<br>예시·문구 고치기는 위 버튼을 0.5초 길게 누르면 돼요.</p>
+      <div class="preset-tools one">
         <button type="button" class="tool-btn reset" id="btnResetAll">🔄 기본값 되돌리기</button>
       </div>
     </section>
@@ -1931,16 +1927,14 @@ function buildUI(){
     if (confirmResolve && (ev.key === 'Escape' || ev.key === 'Esc')) closeConfirm(false);
   });
 
-  // 제목 예시 (누르면 제목만 바뀜 — 내용은 2단계에서 / 편집 중에는 고치기 화면이 열림)
+  // 제목 예시 (누르면 제목만 바뀌고, 0.5초 길게 누르면 고치기 화면이 열린다)
   renderPresets();
-  $('btnEditPresets').addEventListener('click', function(){ setEditMode(!editingPresets); });
   $('btnResetAll').addEventListener('click', resetAll);
   $('peSave').addEventListener('click', savePresetEditor);
   $('peCancel').addEventListener('click', function(){ closePresetEditor(); });
 
-  // 내용 빠른 문구 (누르면 본문에 넣기 / 편집 중에는 고치기 화면이 열림)
+  // 내용 빠른 문구 (누르면 본문에 들어가고, 0.5초 길게 누르면 고치기 화면이 열린다)
   renderPhrases();
-  $('btnEditPhrases').addEventListener('click', function(){ setPhraseEditMode(!editingPhrases); });
   $('pheSave').addEventListener('click', savePhraseEditor);
   $('pheCancel').addEventListener('click', function(){ closePhraseEditor(); });
 
@@ -2416,8 +2410,6 @@ function syncPhraseChips(){
 
 function setPhraseEditMode(on){
   editingPhrases = !!on;
-  $('btnEditPhrases').classList.toggle('active', editingPhrases);
-  $('btnEditPhrases').textContent = editingPhrases ? '✔ 편집 끝내기' : '✏️ 문구 편집';
   $('phraseHint').classList.toggle('show', editingPhrases);
   if (!editingPhrases) closePhraseEditor();
   renderPhrases();
@@ -2475,8 +2467,6 @@ function savePhraseEditor(){
 function setEditMode(on){
   editingPresets = !!on;
   $('titlePresets').classList.toggle('editing', editingPresets);
-  $('btnEditPresets').classList.toggle('active', editingPresets);
-  $('btnEditPresets').textContent = editingPresets ? '✔ 편집 끝내기' : '✏️ 예시 편집';
   $('presetHint').classList.toggle('show', editingPresets);
   if (!editingPresets) closePresetEditor();
   if (editingPresets) revealForEdit($('titlePresets'), '고칠 예시를 위에서 눌러 주세요.');
