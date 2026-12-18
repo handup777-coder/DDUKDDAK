@@ -25,7 +25,8 @@
 // v33: 사진으로 받기·카톡으로 보내기 저장을 PNG에서 고화질 JPG(image/jpeg, quality 0.95, .jpg)로 변경 (#9245)
 // v34: '💬 카톡으로 보내기' → '📤 공유하기'로 이름 변경, PC처럼 파일 공유를 지원하지 않는 곳에서는 버튼을 감춤 (#9270)
 // v35: PC(넓은 화면 min-width:981px)에서는 '⚡ 빠른 방법(말로 쓰기·카톡 붙여넣기)' 섹션을 감춤 (#9300)
-const CACHE_NAME = 'ddakddak-notice-v35';
+// v36: '카톡 공지 붙여넣기' → '📋 글 붙여넣기'로 이름을 풀어 씀 (문자·카톡 등 복사한 글 공통), 공유 안내 문구도 일반화 (#9311)
+const CACHE_NAME = 'ddakddak-notice-v36';
 const ASSETS = [
   './',
   './index.html',
