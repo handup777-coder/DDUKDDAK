@@ -29,7 +29,9 @@
 // v37: PC(넓은 화면)에서는 '📤 공유하기'도 감춤 — PC는 인쇄·사진으로 받기 두 가지만 (#9270)
 // v38: v33에서 주석 한 줄을 잘못 닫아 toast·safeTitle·needRealText가 주석에 묻혔던 것을 되살림
 //      (v33~v37에서 안내 문구가 뜨지 않고 '사진으로 받기'·공유가 동작하지 않던 문제)
-const CACHE_NAME = 'ddakddak-notice-v38';
+// v39: 본문 보호 비율 0.62 → 0.76(1줄)/0.78(2줄 이상) — '주차 금지' + 2줄에서 본문이 41px로
+//      쪼그라들지 않고 크게(제목 238→189, 본문 41→63) 나오게 (#9346)
+const CACHE_NAME = 'ddakddak-notice-v39';
 const ASSETS = [
   './',
   './index.html',
