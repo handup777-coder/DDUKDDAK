@@ -552,7 +552,7 @@ button{font-family:inherit}
         </div>
       </div>
       <label class="field-label" for="titleInput">제목 직접 쓰기</label>
-      <input id="titleInput" class="big-input" type="text" placeholder="예: 엘리베이터 점검" autocomplete="off">
+      <input id="titleInput" class="big-input" type="text" placeholder="예: 누수 주의 (위 버튼을 누르거나 직접 쓰세요)" autocomplete="off">
     </section>
 
     <section class="card">
@@ -817,7 +817,20 @@ var PHRASE_COUNT = 4;  // 내용 빠른 문구는 4개까지 (예전 저장분�
 
 /* 기본값: A4 가로 + 상단 와인 로고 + 하단 골드 로고 + 갈색 이중 테두리 */
 var DEFAULTS = { topLogo: true, bottomLogo: true, topStyle: 'wine', bottomStyle: 'gold', bottomWoori: true, border: 'double', orientation: 'landscape', paper: 'A4', titleColor: 'red' };
-var SETTINGS_VERSION = 2;   /* 2: 처음 기본 용지를 A4 가로로 옮긴 판 */
+var SETTINGS_VERSION = 3;   /* 2: 처음 기본 용지를 A4 가로로 옮긴 판
+                               3: 앱을 열기만 해도 저장되던 옛 기본 제목 '누수 주의'만 있는 기기를
+                                  빈 처음 화면('제목 / 내용' 미리보기)으로 되돌린 판 */
+
+/* ===== 처음 화면 예시 '제목 / 내용' =====
+   이 기기에 아무 안내문도 없을 때(제목과 내용이 모두 비어 있을 때)는 미리보기에
+   '제목'과 '내용'을 예시로 그려, 어디에 무엇이 들어가는지 바로 보이게 한다.
+   제목·내용을 치거나 예시 버튼·빠른 문구·말로 쓰기·카톡 붙여넣기로 채우면 그 글이 곧바로 나온다.
+   인쇄·사진 저장·카톡 보내기에서는 이 예시를 내보내지 않고 안내 문구만 띄운다. */
+var SAMPLE_TITLE = '제목';
+var SAMPLE_BODY = '내용';
+/* 대괄호([단어])와 띄어쓰기만 있는 글은 '안 쓴 것'으로 본다 (대괄호는 인쇄할 때 괄호가 빠진다) */
+function textIsBlank(v){ return !String(v == null ? '' : v).replace(/[\s\[\]]/g, ''); }
+function docIsBlank(){ return textIsBlank(titleText) && textIsBlank(bodyText); }
 var settings = loadSettings();
 var savedNotices = loadSavedList();
 var presets = loadPresets();
@@ -827,7 +840,7 @@ var editingIndex = -1;
 var editingPhrases = false;
 var phraseIndex = -1;
 var lastText = loadLastText();
-var titleText  = lastText ? lastText.title    : '누수 주의';
+var titleText  = lastText ? lastText.title    : '';   /* 처음에는 제목도 비워 둔다 — 미리보기에 '제목'을 보여 준다 (#9184) */
 var bodyText   = lastText ? lastText.body     : '';   /* 처음에는 내용을 비워 둔다 (지우고 쓰지 않게) */
 var emphasisText = lastText ? (lastText.emphasis || '') : '';
 
@@ -1407,15 +1420,20 @@ function computeLayout(){
   var textMaxW = cw * 0.99;          // 안쪽 폭을 거의 다 쓴다
   var gapTB = portrait ? 18 : 14;
 
-  var bodyParas = buildBodyParagraphs(bodyText, emphasisText);
-  var hasTitle = !!(titleText && String(titleText).trim());
+  /* 처음 화면이면 '제목 / 내용'을 예시로 그린다 — 진짜 글이 하나라도 있으면 언제나 진짜 글이 이긴다 */
+  var sample = docIsBlank();
+  var showTitleText = sample ? SAMPLE_TITLE : titleText;
+  var showBodyText  = sample ? SAMPLE_BODY  : bodyText;
+
+  var bodyParas = buildBodyParagraphs(showBodyText, sample ? '' : emphasisText);
+  var hasTitle = !!(showTitleText && String(showTitleText).trim());
   var hasBody = paragraphsHaveText(bodyParas);
 
   /* 제목과 본문을 함께 놓는 방법:
      제목이 차지할 높이를 정해 두고, 남은 자리에 본문을 '들어가는 가장 큰 크기'로 채운다.
      (본문은 제목의 78%를 넘지 않게 해 제목과 본문의 크기 차이를 지킨다) */
   function compose(titleCapH){
-    var t = hasTitle ? fitTitleBlock(titleText, textMaxW, titleCapH, 3) : null;
+    var t = hasTitle ? fitTitleBlock(showTitleText, textMaxW, titleCapH, 3) : null;
     // 제목이 클수록 제목과 본문 사이를 넓게 띄운다
     var gp = Math.max(gapTB, t ? Math.round(t.size * 0.16) : 0);
     var b = null;
@@ -1814,8 +1832,12 @@ function loadSettings(){
 function loadLastText(){
   var s = readStore();
   if (!s.last || typeof s.last !== 'object') return null;
-  return { title: String(s.last.title || ''), body: String(s.last.body || ''),
-           emphasis: String(s.last.emphasis || '') };
+  var t = String(s.last.title || ''), b = String(s.last.body || ''), e = String(s.last.emphasis || '');
+  /* v3 전에는 앱을 열기만 해도 기본 제목 '누수 주의'가 이 기기에 저장됐다.
+     그건 사용자가 쓴 글이 아니므로, 제목이 딱 그 기본값이고 내용·밑줄이 모두 비어 있으면
+     한 번만 빈 처음 화면으로 되돌린다 (진짜로 쓴 글이 있는 기기는 그대로 둔다). */
+  if (!(Number(s.sv) >= 3) && t === '누수 주의' && textIsBlank(b) && textIsBlank(e)) return null;
+  return { title: t, body: b, emphasis: e };
 }
 function loadSavedList(){
   var s = readStore();
@@ -2022,9 +2044,9 @@ function buildUI(){
   });
 
   // 출력 버튼
-  $('btnPrint').addEventListener('click', function(){ recordRecent(); window.print(); });
-  $('btnSave').addEventListener('click', function(){ savePng(); });
-  $('btnShare').addEventListener('click', function(){ shareKakao(); });
+  $('btnPrint').addEventListener('click', function(){ if (needRealText()) return; recordRecent(); window.print(); });
+  $('btnSave').addEventListener('click', function(){ if (needRealText()) return; savePng(); });
+  $('btnShare').addEventListener('click', function(){ if (needRealText()) return; shareKakao(); });
   $('btnSavePreset').addEventListener('click', savePreset);
   $('btnRecentMore').addEventListener('click', toggleRecentMore);
   $('btnRecentClear').addEventListener('click', clearRecent);
@@ -2833,6 +2855,17 @@ function toast(msg){
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 3200);
+}
+
+/* 제목·내용이 모두 비어 있으면 '제목 / 내용' 예시를 인쇄·사진·카톡으로 내보내지 않고 안내만 한다 */
+function needRealText(){
+  if (!docIsBlank()) return false;
+  toast('제목이나 내용을 먼저 고르거나 입력해 주세요');
+  try {
+    titleInput.focus();
+    if (titleInput.scrollIntoView) titleInput.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  } catch (e){}
+  return true;
 }
 
 function safeTitle(){
