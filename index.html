@@ -2039,7 +2039,7 @@ function buildUI(){
 
   // 출력 버튼
   $('btnPrint').addEventListener('click', function(){ if (needRealText()) return; recordRecent(); window.print(); });
-  $('btnSave').addEventListener('click', function(){ if (needRealText()) return; savePng(); });
+  $('btnSave').addEventListener('click', function(){ if (needRealText()) return; savePhoto(); });
   $('btnShare').addEventListener('click', function(){ if (needRealText()) return; shareKakao(); });
   $('btnSavePreset').addEventListener('click', savePreset);
   $('btnRecentMore').addEventListener('click', toggleRecentMore);
@@ -2838,7 +2838,7 @@ function closeConfirm(answer){
   fn(!!answer);
 }
 
-/* ===== PNG 저장 ===== */
+/* ===== 사진(JPG) 저장 =====
 function toast(msg){
   var el = $('toast');
   el.textContent = msg;
@@ -2861,7 +2861,8 @@ function needRealText(){
 function safeTitle(){
   return (titleText.trim() || '안내문').replace(/[\\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').slice(0, 30) || '안내문';
 }
-function pngName(){ return '뚝딱안내문_' + safeTitle() + '.png'; }
+/* 파일 이름도 확장자를 .jpg로 맞춘다 */
+function photoName(){ return '뚝딱안내문_' + safeTitle() + '.jpg'; }
 
 function drawToCanvas(scale){
   var exportScale = scale;   // 밑줄을 기기 픽셀에 맞추는 데 쓴다
@@ -2965,20 +2966,24 @@ function drawToCanvas(scale){
   return cv;
 }
 
+/* 사진은 고화질 JPG (quality 0.95) — 배경은 drawToCanvas에서 흰색(#ffffff)으로 채워 둔다 */
+var PHOTO_MIME = 'image/jpeg';
+var PHOTO_QUALITY = 0.95;
+
 function canvasToBlob(cv){
   return new Promise(function(resolve){
-    if (cv.toBlob){ cv.toBlob(function(blob){ resolve(blob); }, 'image/png'); }
+    if (cv.toBlob){ cv.toBlob(function(blob){ resolve(blob); }, PHOTO_MIME, PHOTO_QUALITY); }
     else {
-      var data = cv.toDataURL('image/png');
+      var data = cv.toDataURL(PHOTO_MIME, PHOTO_QUALITY);
       var bin = atob(data.split(',')[1]);
       var arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      resolve(new Blob([arr], { type: 'image/png' }));
+      resolve(new Blob([arr], { type: PHOTO_MIME }));
     }
   });
 }
 
-function makePngBlob(){
+function makePhotoBlob(){
   var exportScale = settings.paper === 'A3' ? 2.5 : 3;
   return imgLoadPromise.then(function(){ return canvasToBlob(drawToCanvas(exportScale)); });
 }
@@ -2992,11 +2997,11 @@ function downloadBlob(blob, filename){
   setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
 }
 
-function savePng(){
+function savePhoto(){
   recordRecent();
-  makePngBlob().then(function(blob){
-    downloadBlob(blob, pngName());
-    toast('사진으로 받았어요: ' + pngName());
+  makePhotoBlob().then(function(blob){
+    downloadBlob(blob, photoName());
+    toast('사진으로 받았어요: ' + photoName());
   }).catch(function(){
     toast('사진으로 받지 못했어요. 다시 한 번 눌러 주세요.');
   });
@@ -3004,9 +3009,9 @@ function savePng(){
 
 function shareKakao(){
   recordRecent();
-  makePngBlob().then(function(blob){
-    var filename = pngName();
-    var file = new File([blob], filename, { type: 'image/png' });
+  makePhotoBlob().then(function(blob){
+    var filename = photoName();
+    var file = new File([blob], filename, { type: PHOTO_MIME });
     var canShare = false;
     try { canShare = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e){ canShare = false; }
     if (canShare){

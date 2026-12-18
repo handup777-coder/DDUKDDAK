@@ -22,7 +22,8 @@
 //      앱을 열기만 해도 저장되던 옛 기본 제목 '누수 주의'만 있는 기기는 1회 빈 처음 화면으로.
 // v32: 맨 아래 관리 설정에서 중복되는 '✏️ 예시 편집·문구 편집' 버튼을 빼고 기본값 되돌리기만 남김 (#9220).
 //      (예시·문구는 0.5초 길게 누르기로 고치므로 편집 버튼이 필요 없음)
-const CACHE_NAME = 'ddakddak-notice-v32';
+// v33: 사진으로 받기·카톡으로 보내기 저장을 PNG에서 고화질 JPG(image/jpeg, quality 0.95, .jpg)로 변경 (#9245)
+const CACHE_NAME = 'ddakddak-notice-v33';
 const ASSETS = [
   './',
   './index.html',
