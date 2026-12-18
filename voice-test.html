@@ -41,7 +41,7 @@
     ok('"바로 말하기" 문구 없음', bodyTxt.indexOf('바로 말하기') < 0);
 
     /* 빠른 방법 펼치기 */
-    W.ui.quickOpen = true; W.syncQuick();
+    D.getElementById('btnQuickToggle').click();
     await sleep(400);
     ok('빠른 방법 펼침', D.getElementById('quickBody').hidden === false);
     var vb = D.getElementById('btnVoice');
@@ -52,7 +52,7 @@
     await sleep(150);
     var panel = D.getElementById('voicePanel');
     ok('음성 패널 열림', panel.hidden === false);
-    ok('1단계 상태', W.voice.state === 'title-listen', W.voice.state);
+    ok('1단계 단계 문구', D.getElementById('voiceStepText').textContent === '1단계 · 제목을 말씀하세요', D.getElementById('voiceStepText').textContent);
     ok('삑 소리 880Hz 한 번', JSON.stringify(W.__tones) === '[880]', W.__tones);
     ok('기다림 없이 바로 마이크 켜짐', W.__micOn() === 1, W.__micOn());
     ok('단계 문구 "1단계 · 제목을 말씀하세요"', D.getElementById('voiceStepText').textContent === '1단계 · 제목을 말씀하세요', D.getElementById('voiceStepText').textContent);
@@ -72,7 +72,7 @@
     /* 제목 말하기 → 확인 화면 */
     W.__say('배관 점검');
     await sleep(1000);
-    ok('말하고 0.8초 뒤 확인 화면', W.voice.state === 'title-ask', W.voice.state);
+    ok('말하고 0.8초 뒤 확인 화면', D.getElementById('voiceStepText').textContent === '1단계 · 이 제목으로 할까요?', D.getElementById('voiceStepText').textContent);
     ok('들은 제목이 확인 칸에', D.getElementById('voiceEditTitle').value === '배관 점검', D.getElementById('voiceEditTitle').value);
     ok('확인 화면에서 마이크 꺼짐', W.__micOn() === 0, W.__micOn());
     ok('확인 버튼 "👍 내용 말하기" / "🔁 제목 다시 말하기"',
@@ -82,7 +82,7 @@
     /* 2단계 — 삐빅! 하고 바로 듣기 */
     D.getElementById('btnVoiceMain').click();
     await sleep(150);
-    ok('2단계 상태', W.voice.state === 'body-listen', W.voice.state);
+    ok('2단계 단계 문구', D.getElementById('voiceStepText').textContent === '2단계 · 내용을 말씀하세요', D.getElementById('voiceStepText').textContent);
     ok('삐빅 소리 추가(880 → 1046Hz)', JSON.stringify(W.__tones) === '[880,880,1046]', W.__tones);
     ok('기다림 없이 바로 마이크 켜짐', W.__micOn() === 1, W.__micOn());
     ok('단계 문구 "2단계 · 내용을 말씀하세요"', D.getElementById('voiceStepText').textContent === '2단계 · 내용을 말씀하세요', D.getElementById('voiceStepText').textContent);
@@ -95,7 +95,7 @@
     /* 내용 말하기 → 확인 화면 */
     W.__say('내일 오전 9시부터 배관 점검합니다');
     await sleep(2500);
-    ok('내용 말하고 확인 화면', W.voice.state === 'body-ask', W.voice.state);
+    ok('내용 말하고 확인 화면', D.getElementById('voiceStepText').textContent === '2단계 · 이 내용으로 할까요?', D.getElementById('voiceStepText').textContent);
     ok('본문에 날짜 밑줄', D.getElementById('voiceEditBody').value.indexOf('[내일 오전 9시]') === 0, D.getElementById('voiceEditBody').value);
     ok('완료 소리(1568Hz) 울림', W.__tones.indexOf(1568) >= 0, W.__tones);
 
