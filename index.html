@@ -397,7 +397,6 @@ button{font-family:inherit}
 .voice-third{border:3px solid #d8cdb9;background:#fff;color:#4a4038}
 .voice-third[hidden]{display:none}
 .voice-main:active,.voice-sub:active,.voice-third:active{transform:scale(.99)}
-.voice-cue{display:block;width:100%;margin-top:10px;min-height:46px;border-radius:12px;border:2px dashed #e2b98d;background:#fffdf8;color:#7a5a2e;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .voice-close{display:block;width:100%;margin-top:10px;min-height:54px;border-radius:14px;border:2px solid #d8cdb9;background:#fff;color:#6b645b;font-family:inherit;font-size:18px;font-weight:800;cursor:pointer}
 .voice-close[hidden]{display:none}
 .voice-unsupported{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fff4e8;border:2px dashed #e0a86a;font-size:17px;font-weight:800;color:#7a2220;line-height:1.45}
@@ -518,7 +517,6 @@ button{font-family:inherit}
           <button type="button" class="voice-sub" id="btnVoiceSub">✕ 닫기</button>
           <button type="button" class="voice-third" id="btnVoiceThird" hidden>🔁 내용 다시 말하기</button>
         </div>
-        <button type="button" class="voice-cue" id="btnVoiceCue" title="누를 때마다 안내 방식이 바뀌어요">🔊 안내: 말로</button>
         <button type="button" class="voice-close" id="btnVoiceClose" hidden>✕ 닫기</button>
       </div>
       <p class="voice-unsupported" id="voiceUnsupported" hidden></p>
@@ -704,7 +702,7 @@ button{font-family:inherit}
     <div class="help-icon">❓</div>
     <div class="help-title" id="helpTitle">이렇게 쓰면 돼요</div>
     <ul class="help-list">
-      <li><b>🎤 말로 쓰기</b><span>제목 → 내용 순서로 말하면 바로 들어가요. 익숙해지면 <b class="hl">삑 소리</b>로 바꾸면 더 빨라요.</span></li>
+      <li><b>🎤 말로 쓰기</b><span>제목 → 내용 순서로 말하면 바로 들어가요. <b class="hl">삑</b> 소리가 나면 제목을, <b class="hl">삐빅</b> 소리가 나면 내용을 말씀하세요.</span></li>
       <li><b>📋 글 붙여넣기</b><span>문자·카톡 등에서 복사한 글을 붙여넣으면 제목·날짜를 알아서 정리해 줘요.</span></li>
       <li><b>🔴 밑줄 강조</b><span>본문 아래 단어 버튼을 톡 누르면 빨간 밑줄이 켜지고 꺼져요.</span></li>
       <li><b>💡 예시 고치기</b><span>예시나 빠른 문구 버튼을 0.5초 길게 누르면 바로 고칠 수 있어요. 짧게 톡 누르면 그대로 적용돼요.</span></li>
@@ -2119,7 +2117,6 @@ function buildUI(){
   $('btnVoiceMain').addEventListener('click', onVoiceMain);
   $('btnVoiceSub').addEventListener('click', onVoiceSub);
   $('btnVoiceThird').addEventListener('click', onVoiceThird);
-  $('btnVoiceCue').addEventListener('click', toggleVoiceCue);
   $('btnVoiceClose').addEventListener('click', closeVoice);
   /* 1·2단계 확인 칸에 바로 타이핑해 오타를 고친다 */
   $('voiceEditTitle').addEventListener('input', onVoiceEditTitle);
@@ -3332,31 +3329,23 @@ function applyParsedNotice(p){
   return true;
 }
 
-/* ===== 🎤 말로 쓰기 — 1단계 제목 → 2단계 내용, 안내 음성으로 한 단계씩 (Web Speech + speechSynthesis) ===== */
+/* ===== 🎤 말로 쓰기 — 1단계 제목 → 2단계 내용, 삑(1회)·삐빅(2회) 소리 뒤 바로 듣기 (Web Speech 인식만 사용) =====
+   안내 음성(speechSynthesis)은 안드로이드 크롬에서 소리가 안 나오는 경우가 있어 쓰지 않는다 (#9554 → #9570).
+   화면의 큰 단계 문구와 삑 소리만으로 바로 말하면 된다. */
 var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-var VOICE_CUE_KEY = 'ddakddak_notice_voicecue_v1';   /* 'voice' 말로 안내 · 'beep' 삑 소리 */
-function voiceCueSaved(){
-  try { return localStorage.getItem(VOICE_CUE_KEY) === 'beep' ? 'beep' : 'voice'; }
-  catch (e){ return 'voice'; }
-}
 var voice = {
   state: 'idle',   /* idle · title-listen · title-ask · body-listen · body-ask · failed */
   want: false,
-  speaking: false, /* 안내 음성이 나오는 중 (이때는 마이크를 켜지 않는다) */
-  cue: voiceCueSaved(),  /* 'voice' = 말로 안내 · 'beep' = 삑 소리 (익숙해지면 기다림 없이) */
-  token: 0,        /* 안내 음성 콜백이 엉뚱한 단계에서 마이크를 켜지 않게 */
   titleRaw: '', bodyRaw: '', interim: '',
   restarts: 0, startedAt: 0,
   rec: null, timer: null, askTimer: null, note: ''
 };
 var VOICE_ASK_TITLE_MS = 800;    /* 제목을 말하고 이만큼 조용하면 '이 제목으로 할까요?' */
 var VOICE_ASK_BODY_MS  = 2200;   /* 내용을 말하고 이만큼 조용하면 '이 내용으로 할까요?' */
-var VOICE_PROMPT_MAX_MS = 3500;  /* onend 가 안 오는 웹뷰에서도 이 시간이 지나면 마이크를 켠다 */
-var VOICE_PROMPT_GAP_MS = 150;   /* 안내 음성 꼬리가 마이크에 잡히지 않게 두는 여유 */
 
 function voiceSupported(){ return !!SpeechRec; }
 
-/* ---- 🔊 소리 (Web Audio) — 완료 신호와, 안내 음성이 안 될 때의 작은 대체음 ---- */
+/* ---- 🔊 소리 (Web Audio) — 삑(제목)·삐빅(내용)·완료 신호 ---- */
 var voiceAudio = null;
 function soundCtx(){
   try {
@@ -3398,71 +3387,8 @@ function voiceBeep(kind){
       soundTone(ctx, 1046, t0, 0.10, 0.22, 'triangle');       /* 다 들었어요 */
       soundTone(ctx, 1318, t0 + 0.13, 0.10, 0.20, 'triangle');
       soundTone(ctx, 1568, t0 + 0.26, 0.22, 0.18, 'triangle');
-    } else if (kind === 'soft'){
-      soundTone(ctx, 660, t0, 0.08, 0.16);                    /* 안내 음성 대신 작게 */
     }
   } catch (e){ /* 소리는 덤이다 — 안 나도 그대로 진행 */ }
-}
-
-/* ---- 🗣 안내 음성 (한국어) ---- */
-function voiceCancelSpeech(){
-  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e){}
-}
-
-function koreanVoice(synth){
-  try {
-    var list = synth.getVoices() || [];
-    for (var i = 0; i < list.length; i++){
-      var l = String(list[i].lang || '').toLowerCase();
-      if (l.indexOf('ko') === 0) return list[i];
-    }
-  } catch (e){}
-  return null;
-}
-
-/* 안내 음성을 다 들은 뒤에야 마이크를 켠다 (마이크가 제 목소리를 받아 적지 않게) */
-function voicePrompt(text, done){
-  var synth = window.speechSynthesis;
-  var Utter = window.SpeechSynthesisUtterance;
-  var finished = false, maxT = null, chkT = null;
-
-  function finish(){
-    if (finished) return;
-    finished = true;
-    if (maxT) clearTimeout(maxT);
-    if (chkT) clearTimeout(chkT);
-    if (done) done();
-  }
-
-  voiceCancelSpeech();                 /* 앞의 안내 음성과 겹치지 않게 */
-  soundUnlock();
-
-  if (!synth || typeof Utter !== 'function'){     /* 음성 안내를 못 쓰는 브라우저 */
-    voiceBeep('soft');
-    setTimeout(finish, 350);
-    return;
-  }
-  var u;
-  try { u = new Utter(text); }
-  catch (e){ voiceBeep('soft'); setTimeout(finish, 350); return; }
-  u.lang = 'ko-KR';
-  u.rate = 1.12;                     /* 익숙한 사람이 답답하지 않게 조금 빠르게 */
-  u.pitch = 1;
-  u.volume = 1;
-  var ko = koreanVoice(synth);
-  if (ko) u.voice = ko;
-  u.onend = function(){ setTimeout(finish, VOICE_PROMPT_GAP_MS); };
-  u.onerror = function(){ voiceBeep('soft'); setTimeout(finish, 450); };
-
-  /* 소리가 막혀 말이 시작되지도 않는 경우 (무음·자동재생 차단) */
-  chkT = setTimeout(function(){
-    if (!finished && !synth.speaking && !synth.pending){ voiceBeep('soft'); finish(); }
-  }, 700);
-  /* onend 가 오지 않는 웹뷰 */
-  maxT = setTimeout(finish, VOICE_PROMPT_MAX_MS);
-
-  try { synth.speak(u); }
-  catch (e){ voiceBeep('soft'); setTimeout(finish, 450); }
 }
 
 /* ---- 들은 말 다듬기 ---- */
@@ -3524,15 +3450,15 @@ function paintVoice(){
   var main = $('btnVoiceMain'), sub = $('btnVoiceSub'), third = $('btnVoiceThird'), close = $('btnVoiceClose');
   var st = voice.state;
   var listening = (st === 'title-listen' || st === 'body-listen');
-  var micOn = listening && voice.want && !voice.speaking;
+  var micOn = listening && voice.want;
   dot.style.display = micOn ? 'inline-block' : 'none';
   if (ex) ex.hidden = false;
 
   if (st === 'title-listen'){
     step.textContent = '1단계 · 제목을 말씀하세요';
     ex.textContent = '예) “주차 금지” · “배관 점검” — 짧게 한 마디';
-    tip.textContent = voice.speaking ? '안내 음성이 끝나면 바로 들을게요 — 기다리지 말고 🎤 바로 말하기를 눌러도 돼요.' : '말씀을 마치면 이 제목으로 할지 여쭤봐요.';
-    main.textContent = voice.speaking ? '🎤 바로 말하기' : '👍 내용 말하기';
+    tip.textContent = '말씀을 마치면 이 제목으로 할지 여쭤봐요.';
+    main.textContent = '👍 내용 말하기';
     sub.textContent = '✕ 닫기';
     third.hidden = true;
     close.hidden = true;
@@ -3547,8 +3473,8 @@ function paintVoice(){
   } else if (st === 'body-listen'){
     step.textContent = '2단계 · 내용을 말씀하세요';
     ex.textContent = '예) “내일 오전 9시부터 배관 점검합니다. 통행에 주의해 주세요.”';
-    tip.textContent = voice.speaking ? '안내 음성이 끝나면 바로 들을게요 — 기다리지 말고 🎤 바로 말하기를 눌러도 돼요.' : '다 말씀하셨으면 ✅ 완료를 누르세요.';
-    main.textContent = voice.speaking ? '🎤 바로 말하기' : '✅ 완료';
+    tip.textContent = '다 말씀하셨으면 ✅ 완료를 누르세요.';
+    main.textContent = '✅ 완료';
     sub.textContent = '✕ 닫기';
     third.hidden = true;
     close.hidden = true;
@@ -3584,9 +3510,6 @@ function paintVoice(){
     acts.classList.toggle('three', !third.hidden);
     acts.classList.toggle('solo', st === 'title-ask');   /* 긴 버튼 둘은 한 줄에 하나씩 */
   }
-
-  var cueBtn = $('btnVoiceCue');
-  if (cueBtn) cueBtn.textContent = (voice.cue === 'beep') ? '🔔 안내: 삑 소리' : '🔊 안내: 말로';
 
   var live = $('voiceLive');
   if (live){
@@ -3719,13 +3642,10 @@ function voiceListen(){
 }
 
 function stopListening(){
-  voice.token++;                       /* 대기 중인 안내 음성 콜백 무효 */
-  voice.speaking = false;
   voice.want = false;
   clearTimeout(voice.timer);
   clearTimeout(voice.askTimer);
   voice.interim = '';
-  voiceCancelSpeech();
   var rec = voice.rec;
   voice.rec = null;
   if (rec){ try { rec.stop(); } catch (e){} }
@@ -3741,59 +3661,16 @@ function armAsk(ms){
 }
 
 /* ---- 단계 ---- */
-/* 안내 방식을 바꾼다 — '말로'(처음 쓰는 사람) ↔ '삑 소리'(익숙해진 사람) */
-function voiceCueSet(mode){
-  voice.cue = (mode === 'beep') ? 'beep' : 'voice';
-  try { localStorage.setItem(VOICE_CUE_KEY, voice.cue); } catch (e){}
-  paintVoice();
-}
-function toggleVoiceCue(){
-  soundUnlock();
-  voiceCueSet(voice.cue === 'beep' ? 'voice' : 'beep');
-  if (voice.speaking) skipPrompt();      /* 안내를 끄면 바로 마이크를 켠다 */
-  toast(voice.cue === 'beep' ? '안내는 삑 소리로 해요 · 바로 들을게요' : '안내를 말로 읽어 드려요');
-}
-
-/* 안내 음성을 기다리지 않고 바로 마이크 켜기 */
-function openMic(){
-  if (voice.state !== 'title-listen' && voice.state !== 'body-listen') return;
-  voice.speaking = false;
-  voice.want = true;
-  voice.restarts = 0;
-  voice.startedAt = Date.now();
-  paintVoice();
-  voiceListen();
-}
-
-function skipPrompt(){
-  voiceCancelSpeech();
-  voice.token++;                         /* 대기 중인 안내 음성 콜백 무효 */
-  openMic();
-}
-
 function beginTitleListen(fresh){
   stopListening();
   if (fresh) voice.titleRaw = '';
   voice.state = 'title-listen';
   voice.restarts = 0;
   voice.startedAt = Date.now();
-
-  if (voice.cue === 'beep'){             /* 기다림 없이 삑! → 바로 듣기 */
-    voice.speaking = false;
-    voice.want = true;
-    paintVoice();
-    voiceBeep('title');
-    voiceListen();
-    return;
-  }
-  voice.speaking = true;
-  voice.want = false;
+  voice.want = true;
   paintVoice();
-  var my = voice.token;
-  voicePrompt('제목을 말씀해 주세요.', function(){
-    if (my !== voice.token || voice.state !== 'title-listen') return;
-    openMic();
-  });
+  voiceBeep('title');                    /* 삑! → 바로 듣기 */
+  voiceListen();
 }
 
 function beginBodyListen(freshBody){
@@ -3802,23 +3679,10 @@ function beginBodyListen(freshBody){
   voice.state = 'body-listen';
   voice.restarts = 0;
   voice.startedAt = Date.now();
-
-  if (voice.cue === 'beep'){             /* 기다림 없이 삐빅! → 바로 듣기 */
-    voice.speaking = false;
-    voice.want = true;
-    paintVoice();
-    voiceBeep('body');
-    voiceListen();
-    return;
-  }
-  voice.speaking = true;
-  voice.want = false;
+  voice.want = true;
   paintVoice();
-  var my = voice.token;
-  voicePrompt('내용을 말씀해 주세요.', function(){
-    if (my !== voice.token || voice.state !== 'body-listen') return;
-    openMic();
-  });
+  voiceBeep('body');                     /* 삐빅! → 바로 듣기 */
+  voiceListen();
 }
 
 function voiceTitleHeard(text){
@@ -3924,9 +3788,6 @@ function closeVoice(){
 function onVoiceMain(){
   soundUnlock();
   var st = voice.state;
-  if (st === 'title-listen' || st === 'body-listen'){
-    if (voice.speaking){ skipPrompt(); return; }      /* 🎤 바로 말하기 */
-  }
   if (st === 'title-listen' || st === 'title-ask'){ approveTitle(); return; }
   if (st === 'body-listen'){ enterBodyAsk(); return; }
   if (st === 'body-ask'){ finishVoiceNotice(); return; }
