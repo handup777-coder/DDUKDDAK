@@ -643,7 +643,7 @@ button{font-family:inherit}
       <h2><span class="stepnum">3</span> 완성! 출력하기</h2>
       <button type="button" class="act act-print" id="btnPrint">🖨️ 바로 인쇄 (A4)</button>
       <button type="button" class="act act-save" id="btnSave">🖼️ 사진으로 받기</button>
-      <button type="button" class="act act-share" id="btnShare">💬 카톡으로 보내기</button>
+      <button type="button" class="act act-share" id="btnShare">📤 공유하기</button>
     </section>
 
     <section class="card">
@@ -2041,6 +2041,9 @@ function buildUI(){
   $('btnPrint').addEventListener('click', function(){ if (needRealText()) return; recordRecent(); window.print(); });
   $('btnSave').addEventListener('click', function(){ if (needRealText()) return; savePhoto(); });
   $('btnShare').addEventListener('click', function(){ if (needRealText()) return; shareKakao(); });
+  /* PC처럼 파일 공유(navigator.canShare)를 지원하지 않는 곳에서는 공유 버튼을 감춘다 —
+     인쇄·사진으로 받기만 보이게 (#9270) */
+  if (!shareFilesSupported()){ $('btnShare').style.display = 'none'; $('btnShare').setAttribute('hidden', ''); }
   $('btnSavePreset').addEventListener('click', savePreset);
   $('btnRecentMore').addEventListener('click', toggleRecentMore);
   $('btnRecentClear').addEventListener('click', clearRecent);
@@ -3005,6 +3008,15 @@ function savePhoto(){
   }).catch(function(){
     toast('사진으로 받지 못했어요. 다시 한 번 눌러 주세요.');
   });
+}
+
+/* 이 기기가 '사진 파일 공유'(폰 공유창)를 지원하는지 — PC 크롬은 지원하지 않아 공유 버튼을 감춘다 */
+function shareFilesSupported(){
+  try {
+    if (!navigator.canShare || typeof File !== 'function') return false;
+    var probe = new File([new Blob(['x'], { type: PHOTO_MIME })], 'probe.jpg', { type: PHOTO_MIME });
+    return !!navigator.canShare({ files: [probe] });
+  } catch (e){ return false; }
 }
 
 function shareKakao(){

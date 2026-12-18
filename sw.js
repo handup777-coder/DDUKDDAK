@@ -23,7 +23,8 @@
 // v32: 맨 아래 관리 설정에서 중복되는 '✏️ 예시 편집·문구 편집' 버튼을 빼고 기본값 되돌리기만 남김 (#9220).
 //      (예시·문구는 0.5초 길게 누르기로 고치므로 편집 버튼이 필요 없음)
 // v33: 사진으로 받기·카톡으로 보내기 저장을 PNG에서 고화질 JPG(image/jpeg, quality 0.95, .jpg)로 변경 (#9245)
-const CACHE_NAME = 'ddakddak-notice-v33';
+// v34: '💬 카톡으로 보내기' → '📤 공유하기'로 이름 변경, PC처럼 파일 공유를 지원하지 않는 곳에서는 버튼을 감춤 (#9270)
+const CACHE_NAME = 'ddakddak-notice-v34';
 const ASSETS = [
   './',
   './index.html',
