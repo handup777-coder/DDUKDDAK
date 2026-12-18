@@ -306,6 +306,12 @@ button{font-family:inherit}
   .pe-actions{grid-template-columns:1fr}
 }
 
+/* PC(넓은 화면)는 마이크도 없고 키보드로 바로 쓰므로 '⚡ 빠른 방법(말로 쓰기·카톡 붙여넣기)'은 감춘다.
+   휴대폰(<= 980px)에서만 보인다 (#9300) */
+@media screen and (min-width:981px){
+  .quick-card{display:none}
+}
+
 /* ===== 글자 수 안내 (0/30자) ===== */
 
 /* ===== 큰 확인 창 (인앱 브라우저는 window.confirm을 막는 경우가 많아 화면 안에서 묻는다) ===== */
