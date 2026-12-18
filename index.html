@@ -60,6 +60,7 @@ button{font-family:inherit}
 .field-label{display:block;margin:14px 0 6px;font-size:19px;font-weight:800;color:#4a4038}
 .input-hint{margin:6px 2px 0;font-size:16px;line-height:1.4;color:#6b5f50;font-weight:700}
 .input-hint b{color:var(--hl)}
+.keep-together{white-space:nowrap}
 
 .preset-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .preset{min-height:70px;font-size:25px;font-weight:800;border-radius:14px;border:3px solid #d8cdb9;background:#fbf8f2;color:var(--ink);cursor:pointer;padding:6px 4px;line-height:1.15}
@@ -497,7 +498,7 @@ button{font-family:inherit}
         </button>
         <button type="button" class="help-btn" id="btnQuickHelp" aria-haspopup="dialog" aria-label="이 앱 도움말 보기">?</button>
       </div>
-      <p class="quick-optional">안 해도 돼요 · 아래 <b>1번</b>부터 바로 고르셔도 돼요.</p>
+      <p class="quick-optional">안 해도 돼요 · <span class="keep-together">아래 <b>1번</b>부터</span> 바로 고르셔도 돼요.</p>
       <div class="quick-body" id="quickBody" hidden>
       <p class="quick-help"><b>1단계 제목 → 2단계 내용</b>, 하나씩 말하면 바로 들어가요.<br>복사한 글을 붙여넣으면 제목과 내용이 한 번에 채워져요.</p>
       <div class="quick-grid">
@@ -604,7 +605,7 @@ button{font-family:inherit}
       <div class="emph-block" id="emphBlock" hidden>
         <div class="sub-head">🔴 밑줄 그을 말 누르기 <small>(선택)</small></div>
         <div class="word-chips" id="wordChips"></div>
-        <p class="input-hint">말을 톡 누르면 <b>빨간 밑줄</b>, 다시 누르면 풀려요.</p>
+        <p class="input-hint">말을 톡 <span class="keep-together">누르면 <b>빨간 밑줄</b></span>, 다시 누르면 풀려요.</p>
       </div>
     </section>
 
@@ -1816,12 +1817,23 @@ function collapsePreviewForEditor(){
   ui.previewCollapsed = true;               /* 화면 상태만 바꾸고 저장하지 않는다 */
   syncPreviewCollapse();
 }
-function restorePreviewAfterEditor(){
+function restorePreviewAfterEditor(anchor){
   if (!previewAutoCollapsedForEditor) return;
   if (defaultEditorOpen()) return;          /* 다른 고치기 창이 아직 열려 있으면 접힌 채로 둔다 */
+  /* 미리보기를 다시 펼치면 띠가 길어진 만큼 아래 내용이 내려간다.
+     닫기 전에 보고 있던 버튼 자리(anchor)가 화면에서 같은 곳에 남도록, 내려간 만큼 되돌려 스크롤한다. */
+  var ref = anchor || null;
+  var beforeTop = (ref && ref.getBoundingClientRect) ? ref.getBoundingClientRect().top : 0;
   previewAutoCollapsedForEditor = false;
   ui.previewCollapsed = false;
   syncPreviewCollapse();
+  if (!ref || !ref.getBoundingClientRect) return;
+  var delta = ref.getBoundingClientRect().top - beforeTop;
+  if (Math.abs(delta) < 1) return;
+  try { window.scrollBy(0, delta); }
+  catch (e){
+    try { window.scrollTo(window.pageXOffset || 0, (window.pageYOffset || 0) + delta); } catch (e2){}
+  }
 }
 
 /* ===== ⚡ 빠른 방법(말로·붙여넣기) 펼침 — 처음엔 접혀 있어 1번부터 보인다 ===== */
@@ -2495,7 +2507,7 @@ function showEditorOpen(box, field){
 function closePhraseEditor(){
   phraseIndex = -1;
   $('phraseEditor').classList.remove('show');
-  restorePreviewAfterEditor();
+  restorePreviewAfterEditor($('phraseChips'));
 }
 
 function savePhraseEditor(){
@@ -2531,7 +2543,7 @@ function openPresetEditor(idx){
 function closePresetEditor(){
   editingIndex = -1;
   $('presetEditor').classList.remove('show');
-  restorePreviewAfterEditor();
+  restorePreviewAfterEditor($('titlePresets'));
 }
 
 /* 예시 고치기는 '버튼 제목'만 바꾼다. 예시에 딸린 기본 내용(body)은 건드리지 않는다. */
