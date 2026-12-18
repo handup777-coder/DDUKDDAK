@@ -1473,7 +1473,10 @@ function computeLayout(){
         var cd = cands[oi];
         if (!any || cd.total > any.total || (cd.total === any.total && cd.body.size > any.body.size)) any = cd;
         var titleOk = !cd.title || cd.title.size <= cd.body.size * 6.5;
-        if (cd.body.size >= bestBody * 0.62 && titleOk) ok.push(cd);
+        /* 본문을 너무 작게 만들지 않는다 — 본문이 2줄 이상이면 더 넉넉히 지킨다 (#9346).
+           예전 0.62일 때는 '주차 금지' + 2줄 본문에서 제목만 238px로 커지고 본문이 41px로 쪼그라들었다. */
+        var protect = cd.body.lines.length >= 2 ? 0.78 : 0.76;
+        if (cd.body.size >= bestBody * protect && titleOk) ok.push(cd);
       }
       if (!ok.length) ok = [any];
       for (var pi = 0; pi < ok.length; pi++){
