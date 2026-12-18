@@ -77,12 +77,13 @@
     ok('문구2 공백 실제 폭 > 0', ow > 0, ow);
     ok('문구2 모바일에서 보임', opt && opt.offsetParent !== null);
 
-    /* 미리보기 펼친 상태로 맞춘다 */
-    W.ui.previewCollapsed = false;
-    W.syncPreviewCollapse();
-    await sleep(300);
-
+    /* 미리보기 펼친 상태로 맞춘다 (접혀 있으면 접기/펼치기 버튼으로 직접 편다) */
     var pane = D.querySelector('.preview-pane');
+    if (pane.classList.contains('collapsed')){
+      D.getElementById('btnPreviewToggle').click();
+      await sleep(300);
+    }
+
     var tp = D.getElementById('titlePresets');
     var pc = D.getElementById('phraseChips');
 
