@@ -1360,9 +1360,11 @@ function computeLayout(){
   var portrait = settings.orientation === 'portrait';
   var W = portrait ? 794 : 1123;
   var H = portrait ? 1123 : 794;
-  var pm = portrait ? 42 : 38;
+  /* 종이 가장자리 여백(pm)은 6mm 남짓 — 보통 사무용 프린터가 잘라내는 범위(4~5mm) 밖이라
+     테두리가 잘리지 않으면서 종이를 훨씬 꽉 채운다. (1px = 1/96인치, 22px ≈ 5.8mm) */
+  var pm = portrait ? 24 : 22;
   var box = { x: pm, y: pm, w: W - pm * 2, h: H - pm * 2 };
-  var inset = 24;
+  var inset = 16;
   var cx = box.x + inset, cy = box.y + inset, cw = box.w - inset * 2, ch = box.h - inset * 2;
   var gap = portrait ? 22 : 16;
   var maxLogoH = 120;
@@ -1428,12 +1430,15 @@ function computeLayout(){
   }
 
   /* 제목·본문 크기 조합 고르기:
-     제목이 차지할 높이를 몇 가지로 바꿔 가며 본문 크기를 재고,
-     본문이 충분히 크면서(최대의 75% 이상) 가장 꽉 차는 조합을 쓴다. */
+     제목이 차지할 높이를 몇 가지로 바꿔 가며 본문 크기를 재고, 그중 '제목이 가장 큰' 조합을 쓴다.
+     단 본문이 너무 작아지지 않도록, 본문은 가장 큰 후보의 62% 이상이어야 하고
+     제목이 본문의 6.5배를 넘지 않아야 한다 (제목·본문 크기 차이 유지).
+     (예전에는 '총 높이가 가장 큰' 조합을 썼는데, 그러면 제목을 작게 잡고 본문을 여러 줄로
+      키운 조합이 이겨서 '누수 주의' 같은 짧은 제목이 오히려 작아졌다) */
   var pick = null;
   if (hasBody){
     var cands = [];
-    var capRatios = [0.30, 0.45, 0.60, 0.75];
+    var capRatios = [0.35, 0.50, 0.65, 0.78];
     for (var ci = 0; ci < capRatios.length; ci++){
       var c = compose(boxH * capRatios[ci]);
       if (c.body) cands.push(c);
@@ -1445,12 +1450,14 @@ function computeLayout(){
       for (var oi = 0; oi < cands.length; oi++){
         var cd = cands[oi];
         if (!any || cd.total > any.total || (cd.total === any.total && cd.body.size > any.body.size)) any = cd;
-        var titleOk = !cd.title || cd.title.size <= cd.body.size * 5.5;
-        if (cd.body.size >= bestBody * 0.75 && titleOk) ok.push(cd);
+        var titleOk = !cd.title || cd.title.size <= cd.body.size * 6.5;
+        if (cd.body.size >= bestBody * 0.62 && titleOk) ok.push(cd);
       }
       if (!ok.length) ok = [any];
       for (var pi = 0; pi < ok.length; pi++){
-        if (!pick || ok[pi].total > pick.total || (ok[pi].total === pick.total && ok[pi].body.size > pick.body.size)) pick = ok[pi];
+        var okt = ok[pi].title ? ok[pi].title.size : 0;
+        var pkt = pick && pick.title ? pick.title.size : 0;
+        if (!pick || okt > pkt || (okt === pkt && ok[pi].body.size > pick.body.size)) pick = ok[pi];
       }
     } else {
       pick = compose(boxH * 0.52);
