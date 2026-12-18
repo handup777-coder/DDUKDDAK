@@ -306,10 +306,12 @@ button{font-family:inherit}
   .pe-actions{grid-template-columns:1fr}
 }
 
-/* PC(넓은 화면)는 마이크도 없고 키보드로 바로 쓰므로 '⚡ 빠른 방법(말로 쓰기·카톡 붙여넣기)'은 감춘다.
-   휴대폰(<= 980px)에서만 보인다 (#9300) */
+/* PC(넓은 화면)는 마이크도 없고 키보드로 바로 쓰므로 '⚡ 빠른 방법(말로 쓰기·글 붙여넣기)'과
+   '📤 공유하기'는 감춘다. 휴대폰(<= 980px)에서만 보인다 (#9300 · #9270).
+   PC에서는 인쇄·사진으로 받기 두 가지만 남는다. */
 @media screen and (min-width:981px){
   .quick-card{display:none}
+  #btnShare{display:none}
 }
 
 /* ===== 글자 수 안내 (0/30자) ===== */
