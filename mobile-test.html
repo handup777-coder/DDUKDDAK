@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>기본값 고치기 미리보기 자동 접기 시험 (#9450)</title>
+<style>
+  html,body{margin:0;font-family:"Malgun Gothic",sans-serif;background:#222;color:#eee}
+  #stage{position:relative;width:390px;height:844px;overflow:hidden;background:#fff;outline:1px solid #000}
+  iframe{width:390px;height:844px;border:0;display:block}
+  #out{position:fixed;left:410px;top:0;right:0;bottom:0;overflow:auto;background:#111;color:#8f8;font:12px/1.45 monospace;padding:10px;white-space:pre-wrap}
+  #stage.desk{width:1240px;height:900px}
+  #stage.desk iframe{width:1240px;height:900px}
+  #stage.desk ~ #out{left:0;top:910px;bottom:0}
+</style></head>
+<body>
+<div id="stage"><iframe id="mf" src="about:blank"></iframe></div>
+<pre id="out">running…</pre>
+<script>
+var q = new URLSearchParams(location.search);
+var stage = document.getElementById('stage'), f = document.getElementById('mf');
+var OUT = [], FAILS = 0;
+function log(k, v){ OUT.push(k + ': ' + JSON.stringify(v)); document.getElementById('out').textContent = OUT.join('\n'); window.__MT = OUT.join('\n'); }
+function check(name, cond, extra){ if (!cond) FAILS++; log((cond ? 'ok   ' : 'FAIL ') + name, extra === undefined ? cond : extra); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+function loadFrame(url){
+  return new Promise(function(res){
+    function h(){ f.removeEventListener('load', h); res(); }
+    f.addEventListener('load', h);
+    f.src = url;
+  });
+}
+
+async function waitReady(w, d){
+  for (var i = 0; i < 150; i++){
+    if (d.querySelector('.preview-pane') && d.querySelector('#titlePresets .preset') && d.querySelector('#phraseChips .chip')) return true;
+    await sleep(100);
+  }
+  return false;
+}
+
+function rect(el){ var r = el.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; }
+
+async function longPress(w, el){
+  var r = el.getBoundingClientRect();
+  var o = { bubbles: true, cancelable: true, button: 0, clientX: Math.round(r.left + r.width / 2), clientY: Math.round(r.top + r.height / 2), pointerId: 1, pointerType: 'touch', isPrimary: true };
+  el.dispatchEvent(new w.PointerEvent('pointerdown', o));
+  await sleep(600);
+  el.dispatchEvent(new w.PointerEvent('pointerup', o));
+  await sleep(120);
+}
+
+function snap(w, d){
+  var pane = d.querySelector('.preview-pane');
+  var tgl = d.getElementById('btnPreviewToggle');
+  var title = d.getElementById('previewTitle');
+  var stageEl = d.getElementById('previewStage');
+  var pe = d.getElementById('presetEditor'), phe = d.getElementById('phraseEditor');
+  var saved = null;
+  try { saved = JSON.parse(w.localStorage.getItem('ddakddak_notice_ui_v1') || 'null'); } catch (e){ saved = 'ERR ' + e; }
+  return {
+    w: w.innerWidth, h: w.innerHeight,
+    collapsed: pane.classList.contains('collapsed'),
+    pane: rect(pane),
+    pinH: d.documentElement.style.getPropertyValue('--pin-h'),
+    pinTop: d.documentElement.style.getPropertyValue('--pin-top'),
+    stageDisplay: w.getComputedStyle(stageEl).display,
+    toggleText: tgl.textContent.trim(),
+    titleText: title.textContent.trim(),
+    presetShow: pe.classList.contains('show'), phraseShow: phe.classList.contains('show'),
+    presetRect: rect(pe), phraseRect: rect(phe),
+    savedUi: saved,
+    active: d.activeElement ? d.activeElement.id : null,
+    scrollY: Math.round(w.scrollY)
+  };
+}
+
+async function boot(){
+  /* 처음 상태를 깨끗이: 이 브라우저 시험용 접기 설정만 비우고 새로 연다 */
+  await loadFrame('./index.html?mt=0');
+  try { f.contentWindow.localStorage.removeItem('ddakddak_notice_ui_v1'); } catch (e){}
+  await loadFrame('./index.html?mt=' + Date.now());
+  var w = f.contentWindow, d = f.contentDocument;
+  var ok = await waitReady(w, d);
+  if (!ok){ log('error', 'app did not load'); return; }
+  await sleep(300);
+  run(w, d);
+}
+boot();
+
+async function run(w, d){
+  var mode = q.get('s') || 'full';
+  var pane = d.querySelector('.preview-pane');
+  var s0 = snap(w, d);
+  check('S0 390x844 뷰포트', s0.w === 390 && s0.h === 844, { w: s0.w, h: s0.h });
+  check('S0 처음엔 미리보기 펼침', s0.collapsed === false && s0.toggleText === '▴ 접기' && s0.titleText === '미리보기', s0);
+  var hOpen = s0.pane.h;
+  check('S0 저장 설정 없음', s0.savedUi === null, s0.savedUi);
+
+  /* 1) 제목 예시 길게 누르기 → 고치기 창 열림 + 미리보기 자동 접힘 */
+  var preset = d.querySelector('#titlePresets .preset');
+  await longPress(w, preset);
+  await sleep(450);
+  var s1 = snap(w, d);
+  check('1 제목 고치기 창 열림', s1.presetShow === true, s1.presetShow);
+  check('1 미리보기 자동 접힘', s1.collapsed === true, { collapsed: s1.collapsed, pane: s1.pane });
+  check('1 접힌 UI 표시', s1.titleText === '미리보기 (접힘)' && s1.toggleText === '▾ 펼치기' && s1.stageDisplay === 'none', { title: s1.titleText, toggle: s1.toggleText, stage: s1.stageDisplay });
+  check('1 띠 높이가 줄어듦', s1.pane.h < hOpen - 60, { before: hOpen, after: s1.pane.h });
+  check('1 --pin-h 가 접힌 높이와 같음', parseInt(s1.pinH, 10) === s1.pane.h, { pinH: s1.pinH, paneH: s1.pane.h });
+  check('1 저장된 접기 설정은 안 바뀜', !(s1.savedUi && s1.savedUi.previewCollapsed), s1.savedUi);
+  check('1 제목 칸에 초점', s1.active === 'peTitle', s1.active);
+  check('1 고치기 창이 화면 안에 보임', s1.presetRect.top >= 0 && s1.presetRect.top < 844 && s1.presetRect.h > 0, s1.presetRect);
+  log('S1 snapshot', s1);
+  if (mode === 'preset'){ log('stop: preset screenshot state', true); return; }
+
+  /* 2) 취소 → 미리보기 다시 펼침 */
+  d.getElementById('peCancel').click();
+  await sleep(500);
+  var s2 = snap(w, d);
+  check('2 제목 고치기 닫힘', s2.presetShow === false, s2.presetShow);
+  check('2 미리보기 다시 펼침', s2.collapsed === false, s2.collapsed);
+  check('2 펼친 UI 표시', s2.titleText === '미리보기' && s2.toggleText === '▴ 접기' && s2.stageDisplay !== 'none', { title: s2.titleText, toggle: s2.toggleText, stage: s2.stageDisplay });
+  check('2 띠 높이 원래대로', Math.abs(s2.pane.h - hOpen) <= 2, { before: hOpen, after: s2.pane.h });
+  check('2 --pin-h 도 원래대로', parseInt(s2.pinH, 10) === s2.pane.h, { pinH: s2.pinH, paneH: s2.pane.h });
+  check('2 저장된 접기 설정 여전히 없음', s2.savedUi === null, s2.savedUi);
+  log('S2 snapshot', s2);
+  if (mode === 'after'){ log('stop: after-close screenshot state', true); return; }
+
+  /* 3) 내용 빠른 문구 길게 누르기 → 고치기 창 열림 + 미리보기 자동 접힘 */
+  var chip = d.querySelector('#phraseChips .chip');
+  await longPress(w, chip);
+  await sleep(450);
+  var s3 = snap(w, d);
+  check('3 문구 고치기 창 열림', s3.phraseShow === true, s3.phraseShow);
+  check('3 미리보기 자동 접힘', s3.collapsed === true, { collapsed: s3.collapsed, pane: s3.pane });
+  check('3 접힌 UI 표시', s3.titleText === '미리보기 (접힘)' && s3.toggleText === '▾ 펼치기' && s3.stageDisplay === 'none', { title: s3.titleText, toggle: s3.toggleText, stage: s3.stageDisplay });
+  check('3 띠 높이가 줄어듦', s3.pane.h < hOpen - 60, { before: hOpen, after: s3.pane.h });
+  check('3 저장된 접기 설정은 안 바뀜', !(s3.savedUi && s3.savedUi.previewCollapsed), s3.savedUi);
+  check('3 문구 칸에 초점', s3.active === 'pheText', s3.active);
+  check('3 고치기 창이 화면 안에 보임', s3.phraseRect.top >= 0 && s3.phraseRect.top < 844 && s3.phraseRect.h > 0, s3.phraseRect);
+  log('S3 snapshot', s3);
+  if (mode === 'phrase'){ log('stop: phrase screenshot state', true); return; }
+
+  /* 4) 문구 고치기 취소 → 미리보기 다시 펼침 */
+  d.getElementById('pheCancel').click();
+  await sleep(500);
+  var s4 = snap(w, d);
+  check('4 문구 고치기 닫힘', s4.phraseShow === false, s4.phraseShow);
+  check('4 미리보기 다시 펼침', s4.collapsed === false && s4.stageDisplay !== 'none', s4.collapsed);
+  check('4 띠 높이 원래대로', Math.abs(s4.pane.h - hOpen) <= 2, { before: hOpen, after: s4.pane.h });
+
+  /* 5) 사용자가 이미 접어 둔 경우: 자동 접힘 표시 없이 그대로, 닫아도 접힌 채 유지 */
+  w.scrollTo(0, 0); await sleep(150);
+  d.getElementById('btnPreviewToggle').click();   /* 사용자가 직접 접기 */
+  await sleep(300);
+  var s5a = snap(w, d);
+  check('5 직접 접기 → 접힘 + 설정 저장', s5a.collapsed === true && s5a.savedUi && s5a.savedUi.previewCollapsed === true, { collapsed: s5a.collapsed, saved: s5a.savedUi });
+  await longPress(w, d.querySelector('#titlePresets .preset'));
+  await sleep(400);
+  var s5b = snap(w, d);
+  check('5 이미 접혀 있으면 고치기 열려도 그대로 접힘', s5b.presetShow === true && s5b.collapsed === true, { show: s5b.presetShow, collapsed: s5b.collapsed });
+  d.getElementById('peCancel').click();
+  await sleep(450);
+  var s5c = snap(w, d);
+  check('5 닫아도 사용자가 접어 둔 상태 유지', s5c.collapsed === true && s5c.savedUi && s5c.savedUi.previewCollapsed === true, { collapsed: s5c.collapsed, saved: s5c.savedUi });
+  /* 원래대로 펼쳐 둔다 */
+  d.getElementById('btnPreviewToggle').click();
+  await sleep(300);
+  var s5d = snap(w, d);
+  check('5 다시 펼치기 → 펼침 + 설정 저장(false)', s5d.collapsed === false && s5d.savedUi && s5d.savedUi.previewCollapsed === false, { collapsed: s5d.collapsed, saved: s5d.savedUi });
+
+  /* 6) 고치기 창에서 그냥 저장(✔ 바꾼 내용 적용)으로 닫아도 펼쳐진다 */
+  await longPress(w, d.querySelector('#titlePresets .preset'));
+  await sleep(400);
+  var s6a = snap(w, d);
+  check('6 저장 전 자동 접힘', s6a.presetShow === true && s6a.collapsed === true, { show: s6a.presetShow, collapsed: s6a.collapsed });
+  d.getElementById('peTitle').value = '시험 제목';
+  d.getElementById('peSave').click();
+  await sleep(500);
+  var s6b = snap(w, d);
+  check('6 저장하면 창 닫히고 미리보기 펼침', s6b.presetShow === false && s6b.collapsed === false && s6b.stageDisplay !== 'none', { show: s6b.presetShow, collapsed: s6b.collapsed });
+  check('6 예시 제목 저장됨', d.querySelector('#titlePresets .preset').textContent === '시험 제목', d.querySelector('#titlePresets .preset').textContent);
+
+  /* 7) 문구 고치기 저장으로 닫아도 펼쳐진다 */
+  await longPress(w, d.querySelector('#phraseChips .chip'));
+  await sleep(400);
+  var s7a = snap(w, d);
+  check('7 문구 저장 전 자동 접힘', s7a.phraseShow === true && s7a.collapsed === true, { show: s7a.phraseShow, collapsed: s7a.collapsed });
+  d.getElementById('pheText').value = '시험 문구';
+  d.getElementById('pheSave').click();
+  await sleep(500);
+  var s7b = snap(w, d);
+  check('7 저장하면 창 닫히고 미리보기 펼침', s7b.phraseShow === false && s7b.collapsed === false && s7b.stageDisplay !== 'none', { show: s7b.phraseShow, collapsed: s7b.collapsed });
+
+  /* 8) 고치기 창이 열린 채 사용자가 직접 펼치기 → 그 선택을 따르고, 닫아도 펼친 채 유지 */
+  await longPress(w, d.querySelector('#titlePresets .preset'));
+  await sleep(400);
+  var s8a = snap(w, d);
+  check('8 자동 접힘', s8a.collapsed === true, s8a.collapsed);
+  d.getElementById('btnPreviewToggle').click();
+  await sleep(300);
+  var s8b = snap(w, d);
+  check('8 직접 펼치면 펼쳐짐', s8b.collapsed === false && s8b.stageDisplay !== 'none', s8b.collapsed);
+  d.getElementById('peCancel').click();
+  await sleep(450);
+  var s8c = snap(w, d);
+  check('8 닫아도 펼친 상태 유지', s8c.collapsed === false && s8c.stageDisplay !== 'none', s8c.collapsed);
+
+  /* 9) PC 넓은 화면(1240px)에서는 접지 않는다 */
+  stage.className = 'desk';
+  await sleep(500);
+  var s9 = snap(w, d);
+  check('9 넓은 화면 1240px', s9.w === 1240, s9.w);
+  await longPress(w, d.querySelector('#titlePresets .preset'));
+  await sleep(400);
+  var s9b = snap(w, d);
+  check('9 PC에서는 고치기 열어도 접지 않음', s9b.presetShow === true && s9b.collapsed === false, { show: s9b.presetShow, collapsed: s9b.collapsed, stage: s9b.stageDisplay });
+  d.getElementById('peCancel').click();
+  await sleep(350);
+
+  log('RESULT', FAILS === 0 ? 'ALL PASS' : (FAILS + ' FAILED'));
+  document.title = FAILS === 0 ? 'PASS' : 'FAIL';
+}
+</script>
+</body></html>
